@@ -4,12 +4,16 @@ import * as C from './vendor/physics.js';
 const canvas=document.querySelector('canvas');
 const renderer=new T.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+// Bruno-style grade: filmic tone mapping + sRGB, so lights and snow don't clip to flat white.
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();
 scene.background=new T.Color(0x132641);
 scene.fog=new T.FogExp2(0x132641,.024);
-const camera=new T.OrthographicCamera(-18,18,12,-12,.1,150);
+// Bruno-style chase camera: perspective, not flat orthographic, eased toward the traveller.
+const camera=new T.PerspectiveCamera(48,1,.1,200);
+const camTarget=new T.Vector3(0,1.2,0),camPos=new T.Vector3(-1,9,19);
 scene.add(new T.HemisphereLight(0x8fb0dd,0x1c2a44,1.15));
 const sun=new T.DirectionalLight(0xbcd2ff,1.6);
 sun.position.set(-14,26,12);sun.castShadow=true;
@@ -57,6 +61,9 @@ for(const x of [-1.85,1.85]){box(x,1.85,-.83,.93,1,.24,wood);box(x,1.85,-.69,.75
 // Lit windows: make the warm glass glow in the dark.
 materials.get(0xffc35f).emissive=new T.Color(0xff9e3d);materials.get(0xffc35f).emissiveIntensity=.9;
 box(.95,5.05,-4.3,.55,2,.65,cabinStone);box(.95,6.05,-4.3,.74,.19,.84,snow);
+// Chimney smoke: soft puffs that rise, drift and fade, like Bruno's living world.
+const smokePuffs=[];
+for(let i=0;i<10;i++){const s=new T.Mesh(new T.SphereGeometry(.28,8,6),new T.MeshBasicMaterial({color:0xbcc8dd,transparent:true,opacity:.3,depthWrite:false}));scene.add(s);smokePuffs.push({m:s,t:i/10})}
 for(let i=0;i<3;i++)box(0,.09+i*.1,.15-i*.36,1.9,.18+i*.2,.4,0x6b4a2f);
 const hx=-7,hz=.2;
 cyl(hx,1.45,hz,.56,1.65,2.9,0xd99839,9);cyl(hx,2.91,hz,.34,.68,.37,snow,9);
@@ -79,6 +86,15 @@ for(let i=0;i<83;i++){
  cyl(x,h*(.47+j*.26),z,.05,h*(.33-j*.09),h*.74,0x29696b,6);cyl(x,h*(.57+j*.26),z,0,h*(.24-j*.064),h*.54,snow,6)}
  solid(x,1,z,.65,2,.65);
 }
+// Bruno-style terrain: rounded snow drifts and rocks break up the flat ground plane.
+for(const [x,z,r] of [[-4,4,2.2],[3,7,1.8],[-9,-6,2.6],[10,4,2],[6,-7,1.6],[-2,-9,2.2],[12,-4,1.7]]){
+ const mound=mesh(new T.SphereGeometry(r,12,8),snow,x,.02,z);mound.scale.y=.28;
+}
+for(const [x,z,s,ry] of [[-5,2,.5,1.2],[4,-5,.7,.6],[9,3,.45,2.1],[-11,7,.6,.3]]){
+ const rock=mesh(new T.IcosahedronGeometry(s,0),0x5a6b7d,x,s*.4,z);rock.rotation.set(.3,ry,.2);
+}
+// Trodden path from the cabin door toward the tree, so the world reads as a place to walk.
+for(let i=0;i<8;i++){const t=i/7;box(-.2+t*7.2,.012,-.6+t*.4,1.3,.025,1.1,0x7a93b5)}
 const props=stoneCircle(scene,world,tx,tz);
 for(const [x,y,z] of [[-.5,.49,6.1],[.52,.49,6],[.03,1.48,6.02],[-1.6,.49,5.6]]){
  const m=new T.Group();scene.add(m);box(0,0,0,.96,.96,.96,0xb87a43,m);
@@ -241,11 +257,21 @@ function frame(now){
  scarf.rotation.x=.15+Math.sin(now*.005)*.12;
  for(const [m,b] of props){m.position.copy(b.position);m.quaternion.copy(b.quaternion)}
  fadeTracks(now);drift(now,dt);
- const w=canvas.clientWidth,h=canvas.clientHeight,ratio=w/h,span=Math.max(10,10/ratio);
+ // Chimney smoke rises, drifts and fades; lights flicker like flames.
+ for(const p of smokePuffs){p.t=(p.t+dt*.12)%1;const s=.6+p.t*1.6;p.m.position.set(.95+p.t*1.4+Math.sin(now*.001+p.t*6)*.15,6.2+p.t*4,-4.3+p.t*.3);p.m.scale.set(s,s*.8,s);p.m.material.opacity=.3*(1-p.t)}
+ const flick=.92+Math.sin(now*.013)*.05+Math.sin(now*.031)*.03;
+ cabinGlow.intensity=22*flick;treeGlow.intensity=9*(.9+Math.sin(now*.021+2)*.12);stoneGlow.intensity=10*(.95+Math.sin(now*.017+4)*.05);
+ materials.get(0xffc35f).emissiveIntensity=.9*flick;
+ // Traveller leans into the run, Bruno-style squash-and-stretch, instead of sliding flat.
+ const speed=Math.hypot(player.velocity.x,player.velocity.z);
+ traveller.rotation.x=Math.min(speed*.03,.18);traveller.scale.set(1,1+Math.sin(phase*2)*.02,1);
+ const w=canvas.clientWidth,h=canvas.clientHeight;
  if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
- camera.left=-span*ratio;camera.right=span*ratio;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();
- const cx=traveller.position.x*.65,cz=traveller.position.z*.65;
- camera.position.set(cx+21*Math.sin(yaw),16,cz+21*Math.cos(yaw));camera.lookAt(cx,1,cz);
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+ // Eased chase camera: position and look-at both glide, lambda ~4 like Bruno's.
+ camTarget.lerp(new T.Vector3(traveller.position.x,1.2,traveller.position.z),1-Math.exp(-6*dt));
+ camPos.lerp(new T.Vector3(traveller.position.x+9.5*Math.sin(yaw),6.5,traveller.position.z+9.5*Math.cos(yaw)),1-Math.exp(-4*dt));
+ camera.position.copy(camPos);camera.lookAt(camTarget);
  foregroundSnow(dt,now,w,h);renderer.render(scene,camera);requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
 
