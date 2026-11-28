@@ -52,7 +52,7 @@ export function stoneCircle(scene,world,cx,cz){
     const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:1}));
     m.position.set(cx,y,cz);m.receiveShadow=true;scene.add(m);
   }
-  arcLayer(0,.12,0x869ca9);arcLayer(.12,.035,0xe1eaf2);
+  arcLayer(0,.12,0x869ca9);arcLayer(.12,.035,0x93a9c4);
   for(let j=0;j<segments;j++){
     const a=start+(j+.5)*Math.PI/segments;
     const body=new C.Body({mass:0,shape:new C.Box(new C.Vec3(.22,.0775,.64)),
@@ -67,8 +67,8 @@ export function stoneCircle(scene,world,cx,cz){
     const geometry=new T.ExtrudeGeometry(outline,{depth:.27,bevelEnabled:true,bevelSegments:1,bevelThickness:.065,bevelSize:.065});
     geometry.translate(0,0,-.135);
     const group=new T.Group();group.name=name;
-    const bodyMesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:1,flatShading:true}));bodyMesh.castShadow=bodyMesh.receiveShadow=true;group.add(bodyMesh);
-    const glyph=relief(draw),chalk=new T.MeshStandardMaterial({color:0xdce3de,roughness:.98});
+    const bodyMesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:1,flatShading:true,emissive:color,emissiveIntensity:.22}));bodyMesh.castShadow=bodyMesh.receiveShadow=true;group.add(bodyMesh);
+    const glyph=relief(draw),chalk=new T.MeshStandardMaterial({color:0xf2f5ef,roughness:.98});
     for(const side of [-1,1]){const mark=new T.Mesh(glyph,chalk);mark.scale.setScalar(.98);mark.position.set(0,.12,side*.2);mark.rotation.y=side>0?0:Math.PI;mark.castShadow=true;group.add(mark)}
     scene.add(group);
     const rigid=new C.Body({mass:1.35,shape:new C.Box(new C.Vec3(.55,.91,.2)),position:new C.Vec3(x,1.06,z),angularDamping:.13});

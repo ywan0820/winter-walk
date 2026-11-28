@@ -1,4 +1,4 @@
-import {stoneCircle} from './stones.js?v=carved-logos-5';
+import {stoneCircle} from './stones.js?v=blue-night-1';
 import * as T from './vendor/three.js';
 import * as C from './vendor/physics.js';
 const canvas=document.querySelector('canvas');
@@ -7,14 +7,17 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();
-scene.background=new T.Color(0xd5e6f4);
-scene.fog=new T.FogExp2(0xd5e6f4,.017);
+scene.background=new T.Color(0x132641);
+scene.fog=new T.FogExp2(0x132641,.024);
 const camera=new T.OrthographicCamera(-18,18,12,-12,.1,150);
-scene.add(new T.HemisphereLight(0xfffbef,0x9fb3d0,2.15));
-const sun=new T.DirectionalLight(0xffe1b2,2.7);
+scene.add(new T.HemisphereLight(0x8fb0dd,0x1c2a44,1.15));
+const sun=new T.DirectionalLight(0xbcd2ff,1.6);
 sun.position.set(-14,26,12);sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,far:85});
 sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;scene.add(sun);
+// Warm cabin and stone-circle glow against the blue night.
+const cabinGlow=new T.PointLight(0xffb066,22,13,1.9);cabinGlow.position.set(0,2,-.2);scene.add(cabinGlow);
+const stoneGlow=new T.PointLight(0xffc27d,10,9,1.9);stoneGlow.position.set(7,2.6,-1);scene.add(stoneGlow);
 const world=new C.World({gravity:new C.Vec3(0,-15,0),allowSleep:true});
 world.defaultContactMaterial.friction=.4;
 const geoBox=new T.BoxGeometry(), materials=new Map();
@@ -32,8 +35,8 @@ function branch(a,b,rb,rt,color){
  const from=new T.Vector3(...a),to=new T.Vector3(...b),v=to.clone().sub(from),mid=from.clone().lerp(to,.5);
  const m=cyl(mid.x,mid.y,mid.z,rt,rb,v.length(),color,6);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return m;
 }
-const snow=0xf7fbff, wood=0x634842, blue=0x255775;
-box(0,-.32,0,120,.64,120,0xe3eef8);solid(0,-.4,0,120,.8,120);
+const snow=0x9db2d4, wood=0x634842, blue=0x1d425e;
+box(0,-.32,0,120,.64,120,0x2b4061);solid(0,-.4,0,120,.8,120);
 for(const [x,z,w,d] of [[-19,0,1,40],[19,0,1,40],[0,-19,40,1],[0,19,40,1]])solid(x,2,z,w,6,d);
 // Gabled cabin, separate faces for the roof's thick blanket of snow.
 box(0,1.75,-3,5.4,3.5,4.2,blue);solid(0,2.5,-3,5.6,5,4.4);
@@ -45,6 +48,8 @@ const triangle=new T.Shape();triangle.moveTo(-2.7,0);triangle.lineTo(2.7,0);tria
 mesh(new T.ExtrudeGeometry(triangle,{depth:4.2,bevelEnabled:false}),blue,0,3.48,-5.1);
 box(0,1.1,-.83,1.34,2.2,.23,0xb34220);box(.42,1.09,-.64,.13,.13,.12,0xffb24f);
 for(const x of [-1.85,1.85]){box(x,1.85,-.83,.93,1,.24,wood);box(x,1.85,-.69,.75,.82,.06,0xffc35f);box(x,1.85,-.64,.075,.84,.06,wood)}
+// Lit windows: make the warm glass glow in the dark.
+materials.get(0xffc35f).emissive=new T.Color(0xff9e3d);materials.get(0xffc35f).emissiveIntensity=.9;
 box(.95,5.05,-4.3,.55,2,.65,blue);box(.95,6.05,-4.3,.74,.19,.84,snow);
 for(let i=0;i<3;i++)box(0,.09+i*.1,.15-i*.36,1.9,.18+i*.2,.4,0xc5d8e6);
 const hx=-7,hz=.2;
@@ -161,7 +166,7 @@ const tread=new T.ShapeGeometry([sole,heel]);tread.rotateX(Math.PI/2);
 const printBirth=new Float32Array(240);
 const alpha=new T.InstancedBufferAttribute(new Float32Array(240),1);
 tread.setAttribute('printAlpha',alpha);
-const printMaterial=new T.MeshBasicMaterial({color:0x728fa8,side:T.DoubleSide,transparent:true,depthWrite:false});
+const printMaterial=new T.MeshBasicMaterial({color:0x16283f,side:T.DoubleSide,transparent:true,depthWrite:false});
 printMaterial.onBeforeCompile=shader=>{
   shader.vertexShader='attribute float printAlpha; varying float bootAlpha;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbootAlpha=printAlpha;');
   shader.fragmentShader='varying float bootAlpha;\n'+shader.fragmentShader.replace('#include <alphamap_fragment>','#include <alphamap_fragment>\ndiffuseColor.a *= bootAlpha;');
