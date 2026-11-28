@@ -1,3 +1,4 @@
+import {stoneCircle} from './stones.js';
 import * as T from './vendor/three.js';
 import * as C from './vendor/physics.js';
 const canvas=document.querySelector('canvas');
@@ -64,15 +65,7 @@ for(let i=0;i<83;i++){
  cyl(x,h*(.47+j*.26),z,.05,h*(.33-j*.09),h*.74,0x29696b,6);cyl(x,h*(.57+j*.26),z,0,h*(.24-j*.064),h*.54,snow,6)}
  solid(x,1,z,.65,2,.65);
 }
-for(const [i,label] of ['F','Ps','Ai'].entries()){
- const x=3+i*1.04,z=2.4;box(x,.58,z,.81,1.16,.49,0x577185);box(x,1.16,z,.88,.12,.56,snow);solid(x,.62,z,.88,1.24,.56);
- const cv=document.createElement('canvas');cv.width=cv.height=128;const ctx=cv.getContext('2d');
- if(!i){for(const [px,py,c] of [[46,30,'#fb6756'],[79,30,'#ff9b87'],[46,63,'#a872ff'],[79,63,'#45bcff'],[46,96,'#20cf96']]){ctx.fillStyle=c;ctx.beginPath();ctx.arc(px,py,17,0,7);ctx.fill()}}
- else{ctx.fillStyle=i===1?'#7cd4ff':'#ffaf48';ctx.font='bold 80px sans-serif';ctx.textAlign='center';ctx.fillText(label,64,91)}
- const badge=new T.Mesh(new T.PlaneGeometry(.67,.67),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true}));badge.position.set(x,.67,z+.251);scene.add(badge);
-}
-// Dynamic props share the physics solver with the traveller.
-const props=[];
+const props=stoneCircle(scene,world,tx,tz);
 for(const [x,y,z] of [[-.5,.49,6.1],[.52,.49,6],[.03,1.48,6.02],[-1.6,.49,5.6]]){
  const m=new T.Group();scene.add(m);box(0,0,0,.96,.96,.96,0xb87a43,m);
  for(const s of [-1,1]){box(0,s*.39,0,1,.12,1,0x7e5235,m);box(s*.38,0,.49,.1,.92,.04,0x89603d,m)}
@@ -126,6 +119,7 @@ function frame(now){
  camera.position.set(cx+21*Math.sin(yaw),16,cz+21*Math.cos(yaw));camera.lookAt(cx,1,cz);
  renderer.render(scene,camera);requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
+
 
 
 
