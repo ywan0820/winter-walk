@@ -98,8 +98,8 @@ const flakeMesh=new T.InstancedMesh(new T.OctahedronGeometry(1,0),new T.MeshBasi
 const stamp=new T.Object3D();
 for(let n=0;n<flakeSize.length;n++){
   flakes[n*3]=(rand()-.5)*48;flakes[n*3+1]=rand()*17;flakes[n*3+2]=(rand()-.5)*48;
-  flakeSize[n]=.025+rand()*.055;
-  flakeMesh.setColorAt(n,new T.Color(n%4===0?0xc2d3e4:0xffffff));
+  flakeSize[n]=.045+rand()*.085;
+  flakeMesh.setColorAt(n,new T.Color(n%3===0?0xa3bed2:0xffffff));
 }
 flakeMesh.frustumCulled=false;scene.add(flakeMesh);
 function drift(now,dt){
@@ -115,16 +115,39 @@ function drift(now,dt){
 const sole=new T.Shape();
 sole.moveTo(-.09,-.16);sole.lineTo(.09,-.16);sole.lineTo(.115,.08);
 sole.quadraticCurveTo(.11,.22,0,.23);sole.quadraticCurveTo(-.115,.22,-.115,.08);sole.closePath();
-const tread=new T.ShapeGeometry(sole);tread.rotateX(Math.PI/2);
-const prints=new T.InstancedMesh(tread,new T.MeshBasicMaterial({color:0xabc2d3,side:T.DoubleSide}),240);
+const heel=new T.Shape();
+heel.moveTo(-.085,-.23);heel.lineTo(.085,-.23);heel.lineTo(.095,-.18);heel.lineTo(-.095,-.18);heel.closePath();
+const tread=new T.ShapeGeometry([sole,heel]);tread.rotateX(Math.PI/2);
+const prints=new T.InstancedMesh(tread,new T.MeshBasicMaterial({color:0x728fa8,side:T.DoubleSide}),240);
 prints.count=0;prints.frustumCulled=false;scene.add(prints);
 let nextPrint=0,leftStep=false,stride=0;
 function leavePrint(px,pz,heading){
-  const offset=leftStep?-.15:.15;leftStep=!leftStep;
-  stamp.scale.setScalar(1);stamp.position.set(px+Math.cos(heading)*offset,.013,pz-Math.sin(heading)*offset);
+  const offset=leftStep?-.21:.21;leftStep=!leftStep;
+  stamp.scale.set(1.38,1,1.32);stamp.position.set(px+Math.cos(heading)*offset,.013,pz-Math.sin(heading)*offset);
   stamp.rotation.set(0,heading,0);stamp.updateMatrix();prints.setMatrixAt(nextPrint,stamp.matrix);
   nextPrint=(nextPrint+1)%240;prints.count=Math.min(240,prints.count+1);prints.instanceMatrix.needsUpdate=true;
   stamp.rotation.set(0,0,0);
+}
+// Near-camera flakes use screen pixels so they stay legible at either zoom level.
+const veil=document.createElement('canvas');
+veil.setAttribute('aria-hidden','true');
+Object.assign(veil.style,{position:'absolute',inset:'0',pointerEvents:'none'});
+canvas.after(veil);
+const ink=veil.getContext('2d');
+const near=Array.from({length:75},()=>({x:rand(),y:rand(),depth:rand(),phase:rand()*6.28}));
+function foregroundSnow(dt,time,w,h){
+  if(veil.width!==w||veil.height!==h){veil.width=w;veil.height=h}
+  ink.clearRect(0,0,w,h);
+  for(const flake of near){
+    const depth=flake.depth,r=1+depth*2.1;
+    flake.y=(flake.y+dt*(43+depth*84)/h)%1;
+    flake.x=(flake.x+dt*(18+depth*32+Math.sin(time*.0015+flake.phase)*12)/w)%1;
+    const x=flake.x*w,y=flake.y*h;
+    ink.beginPath();ink.moveTo(x,y-r);ink.quadraticCurveTo(x+r*1.45,y,x,y+r*1.4);
+    ink.quadraticCurveTo(x-r*1.2,y+r*.5,x,y-r);
+    ink.fillStyle='rgba(251,254,255,.94)';ink.fill();
+    ink.strokeStyle='rgba(104,143,171,.52)';ink.lineWidth=.85;ink.stroke();
+  }
 }
 let previous=performance.now(),phase=0,acc=0;
 function tick(){
@@ -149,8 +172,9 @@ function frame(now){
  camera.left=-span*ratio;camera.right=span*ratio;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();
  const cx=traveller.position.x*.65,cz=traveller.position.z*.65;
  camera.position.set(cx+21*Math.sin(yaw),16,cz+21*Math.cos(yaw));camera.lookAt(cx,1,cz);
- renderer.render(scene,camera);requestAnimationFrame(frame);
+ foregroundSnow(dt,now,w,h);renderer.render(scene,camera);requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
+
 
 
 
