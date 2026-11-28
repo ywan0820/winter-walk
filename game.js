@@ -63,23 +63,41 @@ for(const side of [-1,1]){
 }
 const triangle=new T.Shape();triangle.moveTo(-2.7,0);triangle.lineTo(2.7,0);triangle.lineTo(0,1.8);triangle.closePath();
 mesh(new T.ExtrudeGeometry(triangle,{depth:4.2,bevelEnabled:false}),cabinDark,0,3.48,-5.1);
-// Door, swung open into the cabin so the doorway stays inviting.
-const door=new T.Group();door.position.set(-.67,0,-.95);door.rotation.y=1.9;scene.add(door);
-box(.67,1.1,0,1.34,2.2,.08,0x4a2e1a,door);for(const dx of [.32,1.02])box(dx,1.1,.06,.12,2,.04,cabinWood,door);box(1.15,1.09,.06,.13,.13,.12,0xffb24f,door);
+// Door, closed: click it, press E nearby, or tap the on-screen button to teleport into the big room.
+const doorMeshes=[box(0,1.1,-.9,1.34,2.2,.12,0x4a2e1a),box(-.35,1.1,-.82,.12,2,.04,cabinWood),box(.35,1.1,-.82,.12,2,.04,cabinWood),box(.42,1.09,-.8,.13,.13,.12,0xffb24f)];
+solid(0,1.1,-.9,1.34,2.2,.2);
 for(const x of [-1.85,1.85]){box(x,1.85,-.83,.93,1,.24,wood);box(x,1.85,-.69,.75,.82,.06,0xffc35f);box(x,1.85,-.64,.075,.84,.06,wood)}
 // Lit windows: make the warm glass glow in the dark.
 materials.get(0xffc35f).emissive=new T.Color(0xff9e3d);materials.get(0xffc35f).emissiveIntensity=.9;
 box(.95,5.05,-4.3,.55,2,.65,cabinStone);box(.95,6.05,-4.3,.74,.19,.84,snow);
-// Interior, designed as a warm night cabin: rug, bed, table, chairs, stove, shelf, beam, lantern.
-box(0,.01,-2.5,2.2,.02,1.6,0x8a3b2e);
-box(-1.8,.3,-3.9,1.6,.6,1.8,cabinDark);box(-1.8,.65,-3.9,1.5,.3,1.7,0xe8dcc8);box(-1.8,.85,-4.55,1.2,.2,.4,0xf6fbff);box(-1.8,.75,-3.5,1.5,.12,1,0x355d72);solid(-1.8,.6,-3.9,1.6,1.2,1.8);
-box(1.4,.75,-3.2,1.4,.08,.9,0x6b4a2f);for(const [dx,dz] of [[-.6,-.35],[.6,-.35],[-.6,.35],[.6,.35]])box(1.4+dx,.38,-3.2+dz,.08,.76,.08,cabinDark);solid(1.4,.4,-3.2,1.4,.8,.9);
-for(const [cx,cz,back] of [[1.4,-2.1,.22],[1.4,-4.3,-.22]]){box(cx,.45,cz,.5,.08,.5,0x6b4a2f);box(cx,.22,cz,.4,.44,.4,cabinDark);box(cx,.8,cz+back,.5,.7,.06,0x6b4a2f)}
-box(2,1,-4.7,1,2,.6,cabinStone);box(2,1.6,-4.35,.6,.5,.1,0x1a1a1a);box(2,1.6,-4.3,.4,.3,.06,0xff7a1a);solid(2,1,-4.7,1,2,.6);
+// The big room lives on its own, far from the cabin at (45,45): 12 wide, 9 deep, so it can be much larger than the cabin shell.
+const RX=45,RZ=45;
+box(RX,-.05,RZ,12,.1,9,0x8a5f3d);
+box(RX,2.25,RZ-4.5,12,4.5,.2,cabinWood);box(RX-5.9,2.25,RZ,.2,4.5,9,cabinWood);box(RX+5.9,2.25,RZ,.2,4.5,9,cabinWood);
+box(RX-3.4,2.25,RZ+4.5,5.2,4.5,.2,cabinWood);box(RX+3.4,2.25,RZ+4.5,5.2,4.5,.2,cabinWood);box(RX,3.45,RZ+4.5,1.6,2.1,.2,cabinWood);
+solid(RX,2.25,RZ-4.5,12,4.5,.2);solid(RX-5.9,2.25,RZ,.2,4.5,9);solid(RX+5.9,2.25,RZ,.2,4.5,9);
+solid(RX-3.4,2.25,RZ+4.5,5.2,4.5,.2);solid(RX+3.4,2.25,RZ+4.5,5.2,4.5,.2);solid(RX,3.45,RZ+4.5,1.6,2.1,.2);
+// Exit door, closed, on the south wall of the big room.
+const exitDoorMeshes=[box(RX,1.1,RZ+4.5,1.6,2.6,.12,0x4a2e1a),box(RX-.42,1.1,RZ+4.58,.12,2.4,.04,cabinWood),box(RX+.42,1.1,RZ+4.58,.12,2.4,.04,cabinWood),box(RX+.55,1.09,RZ+4.58,.13,.13,.12,0xffb24f)];
+solid(RX,1.1,RZ+4.5,1.6,2.6,.2);
+// Warm windows on the north and west walls, glowing against the night.
+for(const x of [RX-3,RX+3]){box(x,2.6,RZ-4.4,1.4,1.2,.1,wood);box(x,2.6,RZ-4.32,1.2,1,.06,0xffc35f)}
+box(RX-5.8,2.6,RZ-1.5,.1,1.2,1.4,wood);box(RX-5.72,2.6,RZ-1.5,.06,1,1.2,0xffc35f);
+// Big-room interior: rug, fireplace and sofa, bed, dining table, desk, kitchen counter, shelf.
+box(RX,.01,RZ,5,.02,3.5,0x8a3b2e);
+box(RX,1.5,RZ-4.2,2,3,.6,cabinStone);box(RX,1.7,RZ-3.85,.9,.6,.1,0x1a1a1a);box(RX,1.7,RZ-3.78,.6,.4,.06,0xff7a1a);solid(RX,1.5,RZ-4.2,2,3,.6);
+box(RX,.5,RZ+1,3,.5,1.1,0x355d72);box(RX,.85,RZ+1,2.6,.25,1,0x2a4a5e);box(RX,1.05,RZ+1.4,.9,.25,.3,0xe8dcc8);solid(RX,.5,RZ+1,3,1,1.1);
+box(RX,.75,RZ-.6,1.6,.08,1,0x6b4a2f);for(const [dx,dz] of [[-.7,-.4],[.7,-.4],[-.7,.4],[.7,.4]])box(RX+dx,.38,RZ-.6+dz,.08,.76,.08,cabinDark);box(RX,.95,RZ-.6,.2,.35,.2,0xffb652);solid(RX,.4,RZ-.6,1.6,.8,1);
+box(RX-4.2,.3,RZ+2.6,2.2,.6,3,cabinDark);box(RX-4.2,.65,RZ+2.6,2,.3,2.8,0xe8dcc8);box(RX-4.2,.85,RZ+3.8,1.6,.2,.5,0xf6fbff);box(RX-4.2,.75,RZ+1.9,2,.12,1.2,0x355d72);solid(RX-4.2,.6,RZ+2.6,2.2,1.2,3);
+box(RX-3.5,.75,RZ-2.5,2.2,.08,1.2,0x6b4a2f);for(const [dx,dz] of [[-1,-.5],[1,-.5],[-1,.5],[1,.5]])box(RX-3.5+dx,.38,RZ-2.5+dz,.08,.76,.08,cabinDark);solid(RX-3.5,.4,RZ-2.5,2.2,.8,1.2);
+for(const [cx,cz] of [[RX-3.5,RZ-1.2],[RX-3.5,RZ-3.8],[RX-4.9,RZ-2.5],[RX-2.1,RZ-2.5]]){box(cx,.45,cz,.5,.08,.5,0x6b4a2f);box(cx,.22,cz,.4,.44,.4,cabinDark)}
+box(RX+4.2,.75,RZ+2.8,1.8,.08,1,0x6b4a2f);box(RX+4.2,.22,RZ+2.8,1.6,.44,.9,cabinDark);box(RX+4.6,1.05,RZ+2.6,.2,.35,.2,0xffb652);box(RX+4.2,.45,RZ+3.6,.5,.08,.5,0x6b4a2f);solid(RX+4.2,.4,RZ+2.8,1.8,.8,1);
+box(RX+4.8,1,RZ-2,1.6,.08,3,0x7e5235);for(const dx of [-.7,0,.7])box(RX+4.8,.5,RZ-2+dx,.08,1,.08,cabinDark);box(RX+4.8,1.2,RZ-3,.3,.4,.3,0xd99839);solid(RX+4.8,.5,RZ-2,1.6,1,3);
+box(RX-5.7,1.5,RZ+1,.3,3,2.4,cabinDark);for(let i=0;i<6;i++)box(RX-5.7,.7+i*.45,RZ+.2+i*.25,.32,.35,.14,[0x8a3b2e,0x355d72,0xd99839,0x5d527e,0x37625d,0x8f6b23][i]);solid(RX-5.7,1.5,RZ+1,.3,3,2.4);
+box(RX,4.2,RZ,11.6,.18,.18,cabinDark);box(RX,4.2,RZ-1.5,.18,.18,8.6,cabinDark);
+const roomGlow=new T.PointLight(0xffb066,26,14,1.9);roomGlow.position.set(RX,3,RZ);scene.add(roomGlow);
+const fireGlow=new T.PointLight(0xff7a1a,10,7,1.9);fireGlow.position.set(RX,1.8,RZ-3.4);scene.add(fireGlow);
 materials.get(0xff7a1a).emissive=new T.Color(0xff6a00);materials.get(0xff7a1a).emissiveIntensity=1.4;
-box(-2.45,1.2,-2,.3,2.4,1.2,cabinDark);for(let i=0;i<5;i++)box(-2.45,.6+i*.4,-2.3+i*.15,.32,.3,.12,[0x8a3b2e,0x355d72,0xd99839,0x5d527e,0x37625d][i]);solid(-2.45,1.2,-2,.3,2.4,1.2);
-box(0,3.3,-3,5.4,.18,.18,cabinDark);box(1.4,.95,-3.2,.18,.3,.18,0xffb652);
-const interiorGlow=new T.PointLight(0xffb066,12,8,1.9);interiorGlow.position.set(0,2.2,-3);scene.add(interiorGlow);
 // Chimney smoke: soft puffs that rise, drift and fade, like Bruno's living world.
 const smokePuffs=[];
 for(let i=0;i<10;i++){const s=new T.Mesh(new T.SphereGeometry(.28,8,6),new T.MeshBasicMaterial({color:0xbcc8dd,transparent:true,opacity:.3,depthWrite:false}));scene.add(s);smokePuffs.push({m:s,t:i/10})}
@@ -136,7 +154,7 @@ const legs=[],arms=[];for(const s of [-1,1]){
 }
 const keys=new Set(),aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};let jump=false;
 function press(k){if(k===' '&&!keys.has(k))jump=true;keys.add(k)}
-addEventListener('keydown',e=>{const k=aliases[e.key.toLowerCase()]||e.key.toLowerCase();if('wasd '.includes(k)){e.preventDefault();press(k)}});
+addEventListener('keydown',e=>{const k=aliases[e.key.toLowerCase()]||e.key.toLowerCase();if(k==='e'){tryDoor();return}if('wasd '.includes(k)){e.preventDefault();press(k)}});
 addEventListener('keyup',e=>keys.delete(aliases[e.key.toLowerCase()]||e.key.toLowerCase()));onblur=()=>{keys.clear();jump=false};
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)}
 let yaw=.25, gesture=null, throwPose=0;
@@ -144,12 +162,29 @@ const balls=[], ballGeometry=new T.IcosahedronGeometry(.26,1);
 const ballSurface=new T.MeshStandardMaterial({color:0xf6fbff,roughness:.95,flatShading:true});
 const aimRay=new T.Raycaster(),snowPlane=new T.Plane(new T.Vector3(0,1,0),0);
 const targets=props.map(([model])=>model);
+// Teleport between the cabin door and the big room, which is a separate space at (45,45).
+function teleportTo(x,z){
+ player.position.set(x,1.2,z);player.velocity.set(0,0,0);
+ traveller.position.set(x,.35,z);traveller.rotation.y=Math.PI;
+ const inRoom=x>39&&x<51&&z>40.5&&z<49.5;
+ camTarget.set(x,1.2,z);
+ if(inRoom)camPos.set(RX+5,4.5,RZ-4);else camPos.set(x+9.5*Math.sin(yaw),6.5,z+9.5*Math.cos(yaw));
+}
+function tryDoor(){
+ const p=player.position;
+ if(p.x>39&&p.x<51&&p.z>40.5&&p.z<49.5){if(Math.hypot(p.x-RX,p.z-(RZ+4.5))<4){teleportTo(0,2.5);return true}}
+ else if(Math.hypot(p.x,p.z+.9)<3.5){teleportTo(RX,48);return true}
+ return false;
+}
+const doorBtn=document.getElementById('doorBtn');let doorBtnState='';
+if(doorBtn)doorBtn.onclick=()=>tryDoor();
 function clearBall(i){
  const ball=balls[i];world.removeBody(ball.body);scene.remove(ball.model);balls.splice(i,1);
 }
 function throwSnowball(e){
  const bounds=canvas.getBoundingClientRect();
  aimRay.setFromCamera(new T.Vector2(2*(e.clientX-bounds.left)/bounds.width-1,1-2*(e.clientY-bounds.top)/bounds.height),camera);
+ if(aimRay.intersectObjects([...doorMeshes,...exitDoorMeshes],false)[0]&&tryDoor())return;
  const hit=aimRay.intersectObjects(targets,true)[0],target=new T.Vector3();
  if(hit)target.copy(hit.point);else if(!aimRay.ray.intersectPlane(snowPlane,target))return;
  const dx=target.x-player.position.x,dz=target.z-player.position.z;
@@ -280,7 +315,7 @@ function frame(now){
  for(const p of smokePuffs){p.t=(p.t+dt*.12)%1;const s=.6+p.t*1.6;p.m.position.set(.95+p.t*1.4+Math.sin(now*.001+p.t*6)*.15,6.2+p.t*4,-4.3+p.t*.3);p.m.scale.set(s,s*.8,s);p.m.material.opacity=.3*(1-p.t)}
  const flick=.92+Math.sin(now*.013)*.05+Math.sin(now*.031)*.03;
  cabinGlow.intensity=22*flick;treeGlow.intensity=9*(.9+Math.sin(now*.021+2)*.12);stoneGlow.intensity=10*(.95+Math.sin(now*.017+4)*.05);
- interiorGlow.intensity=12*(.9+Math.sin(now*.019+1)*.1);
+ roomGlow.intensity=26*(.92+Math.sin(now*.019+1)*.08);fireGlow.intensity=10*(.9+Math.sin(now*.027)*.15+Math.sin(now*.041)*.05);
  materials.get(0xffc35f).emissiveIntensity=.9*flick;
  // Traveller leans into the run, Bruno-style squash-and-stretch, instead of sliding flat.
  const speed=Math.hypot(player.velocity.x,player.velocity.z);
@@ -289,12 +324,16 @@ function frame(now){
  if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
  camera.aspect=w/h;camera.updateProjectionMatrix();
  // Eased chase camera: position and look-at both glide, lambda ~4 like Bruno's.
- // Inside the cabin, switch to a fixed corner view so the walls and roof never block the room.
+ // Inside the big room, switch to a fixed corner view so the walls never block the room.
  const insideCabin=traveller.position.x>-2.6&&traveller.position.x<2.6&&traveller.position.z>-5&&traveller.position.z<-1;
+ const inBigRoom=traveller.position.x>39&&traveller.position.x<51&&traveller.position.z>40.5&&traveller.position.z<49.5;
  camTarget.lerp(new T.Vector3(traveller.position.x,1.2,traveller.position.z),1-Math.exp(-6*dt));
- if(insideCabin)camPos.lerp(new T.Vector3(2.3,3,-1.3),1-Math.exp(-4*dt));
+ if(inBigRoom)camPos.lerp(new T.Vector3(RX+5,4.5,RZ-4),1-Math.exp(-4*dt));
+ else if(insideCabin)camPos.lerp(new T.Vector3(2.3,3,-1.3),1-Math.exp(-4*dt));
  else camPos.lerp(new T.Vector3(traveller.position.x+9.5*Math.sin(yaw),6.5,traveller.position.z+9.5*Math.cos(yaw)),1-Math.exp(-4*dt));
  camera.position.copy(camPos);camera.lookAt(camTarget);
+ // Show the door button only when the traveller is close enough to use a door.
+ if(doorBtn){const state=inBigRoom?(Math.hypot(traveller.position.x-RX,traveller.position.z-(RZ+4.5))<4?'出门':''):(Math.hypot(traveller.position.x,traveller.position.z+.9)<3.5?'进屋':'');if(state!==doorBtnState){doorBtnState=state;doorBtn.style.display=state?'block':'none';doorBtn.textContent=state}}
  foregroundSnow(dt,now,w,h);renderer.render(scene,camera);requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
 
