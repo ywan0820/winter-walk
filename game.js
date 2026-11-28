@@ -1,4 +1,4 @@
-import {stoneCircle} from './stones.js?v=carved-logos-4';
+import {stoneCircle} from './stones.js?v=carved-logos-5';
 import * as T from './vendor/three.js';
 import * as C from './vendor/physics.js';
 const canvas=document.querySelector('canvas');
@@ -171,7 +171,7 @@ function fadeTracks(now){
   let dirty=false;
   for(let i=0;i<prints.count;i++){
     const age=(now-printBirth[i])/1000;
-    const opacity=1-T.MathUtils.smoothstep(age,5,13);
+    const opacity=1-T.MathUtils.smoothstep(age,2.5,7); // Full for 2.5s, faded out by 7s.
     if(Math.abs(alpha.array[i]-opacity)>.004 || (opacity===0 && alpha.array[i]!==0)){alpha.setX(i,opacity);dirty=true}
   }
   if(dirty)alpha.needsUpdate=true;

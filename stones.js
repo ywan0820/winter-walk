@@ -35,8 +35,9 @@ const emblems=[
  ['Figma',0x865e66,ctx=>{for(const [x,y,w,h] of [[20,7,50,25],[20,34,25,25],[47,34,25,25],[20,61,25,26]]){ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill()}}],
  ['Photoshop',0x355d72,letters('Ps')],['Premiere Pro',0x655075,letters('Pr')],['After Effects',0x5d527e,letters('Ae')],
  // Silhouette sampled from the installed CapCut app icon.
- ['剪映',0x45545b,ctx=>{ctx.translate(48,48);ctx.scale(4,4);ctx.translate(-16,-16);ctx.fill(new Path2D('M7 9h15v1h-15zM24 9h2v1h-2zM7 10h19v1h-19zM7 11h19v1h-19zM7 12h4v1h-4zM19 12h5v1h-5zM7 13h6v1h-6zM17 13h5v1h-5zM9 14h12v1h-12zM11 15h8v1h-8zM11 16h8v1h-8zM9 17h12v1h-12zM7 18h6v1h-6zM17 18h6v1h-6zM7 19h4v1h-4zM19 19h5v1h-5zM7 20h19v1h-19zM7 21h19v1h-19zM7 22h15v1h-15zM24 22h2v1h-2z'))}],
- ['SPSS',0x4e687d,ctx=>{stroke(ctx,[[60,12],[36,12],[48,29],[35,46],[61,46]],5);ctx.font='bold 26px Arial';ctx.textAlign='center';ctx.fillText('SPSS',48,75)}]
+ ['剪映',0x45545b,ctx=>{ctx.translate(48,48);ctx.scale(4,4);ctx.translate(-16.5,-15.5);ctx.fill(new Path2D('M7 9h15v1h-15zM24 9h2v1h-2zM7 10h19v1h-19zM7 11h19v1h-19zM7 12h4v1h-4zM19 12h5v1h-5zM7 13h6v1h-6zM17 13h5v1h-5zM9 14h12v1h-12zM11 15h8v1h-8zM11 16h8v1h-8zM9 17h12v1h-12zM7 18h6v1h-6zM17 18h6v1h-6zM7 19h4v1h-4zM19 19h5v1h-5zM7 20h19v1h-19zM7 21h19v1h-19zM7 22h15v1h-15zM24 22h2v1h-2z'))}],
+ ['SPSS',0x4e687d,ctx=>{stroke(ctx,[[60,12],[36,12],[48,29],[35,46],[61,46]],5);ctx.font='bold 26px Arial';ctx.textAlign='center';ctx.fillText('SPSS',48,75)}],
+ ['Muse',0x8f6b23,letters('Muse')]
 ];
 export function stoneCircle(scene,world,cx,cz){
   // One 180-degree horseshoe shelf. Its empty half opens toward the traveller.
@@ -71,7 +72,7 @@ export function stoneCircle(scene,world,cx,cz){
     for(const side of [-1,1]){const mark=new T.Mesh(glyph,chalk);mark.scale.setScalar(.98);mark.position.set(0,.12,side*.2);mark.rotation.y=side>0?0:Math.PI;mark.castShadow=true;group.add(mark)}
     scene.add(group);
     const rigid=new C.Body({mass:1.35,shape:new C.Box(new C.Vec3(.55,.91,.2)),position:new C.Vec3(x,1.06,z),angularDamping:.13});
-    rigid.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),name==='剪映'?.20:-angle*.52);
+    rigid.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),-angle*.52);
     world.addBody(rigid);group.position.copy(rigid.position);group.quaternion.copy(rigid.quaternion);
     return [group,rigid];
   });
