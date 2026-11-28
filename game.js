@@ -133,6 +133,37 @@ for(const [x,z,s,ry] of [[-5,2,.5,1.2],[4,-5,.7,.6],[9,3,.45,2.1],[-11,7,.6,.3]]
 // Trodden path from the cabin door toward the tree, so the world reads as a place to walk.
 for(let i=0;i<8;i++){const t=i/7;box(-.2+t*7.2,.012,-.6+t*.4,1.3,.025,1.1,0x7a93b5)}
 const props=stoneCircle(scene,world,tx,tz);
+// Bruno-style hotspots: a floating diamond first, the black-and-white title appears on approach or mouse hover, click opens a card.
+const hotspotCard=document.getElementById('hotspotCard');
+const hotspots=[
+ {title:'Tick光刻',sub:'树下刻着光的印记',pos:new T.Vector3(tx,3.8,.8),range:5,room:false},
+ {title:'Reed To Meet',sub:'稻草堆旁的相遇',pos:new T.Vector3(hx,4.3,hz),range:5,room:false},
+ {title:'Chours',sub:'屋里桌上的一场合唱',pos:new T.Vector3(RX-3.5,2.6,RZ-2.5),range:4.5,room:true},
+];
+for(const h of hotspots){
+ h.mesh=new T.Mesh(new T.OctahedronGeometry(.34,0),new T.MeshBasicMaterial({color:0xfff2c0}));
+ h.mesh.position.copy(h.pos);scene.add(h.mesh);
+ h.el=document.createElement('div');h.el.className='hotspot-label';h.el.textContent=h.title;
+ h.el.onclick=()=>openHotspot(h);document.querySelector('main').appendChild(h.el);
+}
+let hoveredHotspot=null,openHotspotData=null;
+function openHotspot(h){openHotspotData=h;hotspotCard.querySelector('h2').textContent=h.title;hotspotCard.querySelector('p').textContent=h.sub;hotspotCard.style.display='block'}
+function closeHotspot(){openHotspotData=null;hotspotCard.style.display='none'}
+if(hotspotCard)hotspotCard.onclick=closeHotspot;
+const _hv=new T.Vector3();
+function updateHotspots(now,w,h){
+ const inRoom=traveller.position.x>39&&traveller.position.x<51&&traveller.position.z>40.5&&traveller.position.z<49.5;
+ for(const s of hotspots){
+  s.mesh.rotation.y+=.02;s.mesh.position.y=s.pos.y+Math.sin(now*.002+s.pos.x)*.15;
+  const near=Math.hypot(traveller.position.x-s.pos.x,traveller.position.z-s.pos.z)<s.range;
+  const sameSpace=inRoom===s.room,show=sameSpace&&(near||hoveredHotspot===s);
+  if(!show){s.el.style.display='none';continue}
+  _hv.copy(s.mesh.position);_hv.y+=.7;_hv.project(camera);
+  if(_hv.z>1){s.el.style.display='none';continue}
+  s.el.style.display='block';s.el.style.left=((_hv.x*.5+.5)*w)+'px';s.el.style.top=((-_hv.y*.5+.5)*h)+'px';
+  s.mesh.scale.setScalar(near||hoveredHotspot===s?1.25+Math.sin(now*.006)*.1:1);
+ }
+}
 for(const [x,y,z] of [[-.5,.49,6.1],[.52,.49,6],[.03,1.48,6.02],[-1.6,.49,5.6]]){
  const m=new T.Group();scene.add(m);box(0,0,0,.96,.96,.96,0xb87a43,m);
  for(const s of [-1,1]){box(0,s*.39,0,1,.12,1,0x7e5235,m);box(s*.38,0,.49,.1,.92,.04,0x89603d,m)}
@@ -184,6 +215,8 @@ function clearBall(i){
 function throwSnowball(e){
  const bounds=canvas.getBoundingClientRect();
  aimRay.setFromCamera(new T.Vector2(2*(e.clientX-bounds.left)/bounds.width-1,1-2*(e.clientY-bounds.top)/bounds.height),camera);
+ const diamondHit=aimRay.intersectObjects(hotspots.map(s=>s.mesh),false)[0];
+ if(diamondHit){openHotspot(hotspots.find(s=>s.mesh===diamondHit.object));return}
  if(aimRay.intersectObjects([...doorMeshes,...exitDoorMeshes],false)[0]&&tryDoor())return;
  const hit=aimRay.intersectObjects(targets,true)[0],target=new T.Vector3();
  if(hit)target.copy(hit.point);else if(!aimRay.ray.intersectPlane(snowPlane,target))return;
@@ -206,7 +239,14 @@ canvas.onpointerdown=e=>{
  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,dragged:false};
 };
 canvas.onpointermove=e=>{
- if(!gesture||e.pointerId!==gesture.id)return;
+ if(!gesture||e.pointerId!==gesture.id){
+  // Mouse hover over a diamond, without dragging: show its title like Bruno's markers.
+  const bounds=canvas.getBoundingClientRect();
+  aimRay.setFromCamera(new T.Vector2(2*(e.clientX-bounds.left)/bounds.width-1,1-2*(e.clientY-bounds.top)/bounds.height),camera);
+  const hit=aimRay.intersectObjects(hotspots.map(s=>s.mesh),false)[0];
+  hoveredHotspot=hit?hotspots.find(s=>s.mesh===hit.object):null;
+  return;
+ }
  if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>5)gesture.dragged=true;
  if(gesture.dragged)yaw-=(e.clientX-gesture.last)*.008;
  gesture.last=e.clientX;
@@ -332,6 +372,7 @@ function frame(now){
  else if(insideCabin)camPos.lerp(new T.Vector3(2.3,3,-1.3),1-Math.exp(-4*dt));
  else camPos.lerp(new T.Vector3(traveller.position.x+9.5*Math.sin(yaw),6.5,traveller.position.z+9.5*Math.cos(yaw)),1-Math.exp(-4*dt));
  camera.position.copy(camPos);camera.lookAt(camTarget);
+ updateHotspots(now,w,h);
  // Show the door button only when the traveller is close enough to use a door.
  if(doorBtn){const state=inBigRoom?(Math.hypot(traveller.position.x-RX,traveller.position.z-(RZ+4.5))<4?'出门':''):(Math.hypot(traveller.position.x,traveller.position.z+.9)<3.5?'进屋':'');if(state!==doorBtnState){doorBtnState=state;doorBtn.style.display=state?'block':'none';doorBtn.textContent=state}}
  foregroundSnow(dt,now,w,h);renderer.render(scene,camera);requestAnimationFrame(frame);
