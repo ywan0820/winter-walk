@@ -1,5 +1,12 @@
 import * as T from './vendor/three.js';
 import * as C from './vendor/physics.js';
+const canvas=document.querySelector('canvas');
+const renderer=new T.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene();scene.background=new T.Color(0xd1e1ee);scene.fog=new T.FogExp2(0xd1e1ee,.018);
+const camera=new T.OrthographicCamera(-16,16,10,-10,.1,110);
 
 const canvas=document.querySelector('canvas');
 const renderer=new T.WebGLRenderer({canvas,antialias:true});
@@ -126,3 +133,4 @@ function frame(now){
  camera.position.set(cx+21*Math.sin(yaw),16,cz+21*Math.cos(yaw));camera.lookAt(cx,1,cz);
  renderer.render(scene,camera);requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
+
