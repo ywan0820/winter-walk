@@ -1,4 +1,4 @@
-import {stoneCircle} from './stones.js?v=blue-night-1';
+import {stoneCircle} from './stones.js?v=stone-unified-1';
 import * as T from './vendor/three.js';
 import * as C from './vendor/physics.js';
 const canvas=document.querySelector('canvas');
