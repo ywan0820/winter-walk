@@ -1,4 +1,4 @@
-import {stoneCircle} from './stones.js?v=half-arc-3';
+import {stoneCircle} from './stones.js?v=carved-logos-4';
 import * as T from './vendor/three.js';
 import * as C from './vendor/physics.js';
 const canvas=document.querySelector('canvas');
@@ -158,13 +158,31 @@ sole.quadraticCurveTo(.11,.22,0,.23);sole.quadraticCurveTo(-.115,.22,-.115,.08);
 const heel=new T.Shape();
 heel.moveTo(-.085,-.23);heel.lineTo(.085,-.23);heel.lineTo(.095,-.18);heel.lineTo(-.095,-.18);heel.closePath();
 const tread=new T.ShapeGeometry([sole,heel]);tread.rotateX(Math.PI/2);
-const prints=new T.InstancedMesh(tread,new T.MeshBasicMaterial({color:0x728fa8,side:T.DoubleSide}),240);
+const printBirth=new Float32Array(240);
+const alpha=new T.InstancedBufferAttribute(new Float32Array(240),1);
+tread.setAttribute('printAlpha',alpha);
+const printMaterial=new T.MeshBasicMaterial({color:0x728fa8,side:T.DoubleSide,transparent:true,depthWrite:false});
+printMaterial.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute float printAlpha; varying float bootAlpha;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbootAlpha=printAlpha;');
+  shader.fragmentShader='varying float bootAlpha;\n'+shader.fragmentShader.replace('#include <alphamap_fragment>','#include <alphamap_fragment>\ndiffuseColor.a *= bootAlpha;');
+};
+const prints=new T.InstancedMesh(tread,printMaterial,240);
+function fadeTracks(now){
+  let dirty=false;
+  for(let i=0;i<prints.count;i++){
+    const age=(now-printBirth[i])/1000;
+    const opacity=1-T.MathUtils.smoothstep(age,5,13);
+    if(Math.abs(alpha.array[i]-opacity)>.004 || (opacity===0 && alpha.array[i]!==0)){alpha.setX(i,opacity);dirty=true}
+  }
+  if(dirty)alpha.needsUpdate=true;
+}
 prints.count=0;prints.frustumCulled=false;scene.add(prints);
 let nextPrint=0,leftStep=false,stride=0;
 function leavePrint(px,pz,heading){
   const offset=leftStep?-.21:.21;leftStep=!leftStep;
   stamp.scale.set(1.38,1,1.32);stamp.position.set(px+Math.cos(heading)*offset,.013,pz-Math.sin(heading)*offset);
   stamp.rotation.set(0,heading,0);stamp.updateMatrix();prints.setMatrixAt(nextPrint,stamp.matrix);
+  printBirth[nextPrint]=performance.now();alpha.setX(nextPrint,1);alpha.needsUpdate=true;
   nextPrint=(nextPrint+1)%240;prints.count=Math.min(240,prints.count+1);prints.instanceMatrix.needsUpdate=true;
   stamp.rotation.set(0,0,0);
 }
@@ -208,7 +226,7 @@ function frame(now){
  for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.age+=dt;if(b.age>5){clearBall(i);continue}b.model.position.copy(b.body.position);b.model.quaternion.copy(b.body.quaternion);}
  scarf.rotation.x=.15+Math.sin(now*.005)*.12;
  for(const [m,b] of props){m.position.copy(b.position);m.quaternion.copy(b.quaternion)}
- drift(now,dt);
+ fadeTracks(now);drift(now,dt);
  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=w/h,span=Math.max(10,10/ratio);
  if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
  camera.left=-span*ratio;camera.right=span*ratio;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();
@@ -216,6 +234,7 @@ function frame(now){
  camera.position.set(cx+21*Math.sin(yaw),16,cz+21*Math.cos(yaw));camera.lookAt(cx,1,cz);
  foregroundSnow(dt,now,w,h);renderer.render(scene,camera);requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
+
 
 
 
