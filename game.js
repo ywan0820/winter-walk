@@ -42,11 +42,19 @@ function branch(a,b,rb,rt,color){
 const snow=0x9db2d4, wood=0x634842, blue=0x1d425e;
 box(0,-.32,0,120,.64,120,0x2b4061);solid(0,-.4,0,120,.8,120);
 for(const [x,z,w,d] of [[-19,0,1,40],[19,0,1,40],[0,-19,40,1],[0,19,40,1]])solid(x,2,z,w,6,d);
-// Gabled cabin, separate faces for the roof's thick blanket of snow.
+// Gabled cabin, built as panels with a real door gap, so the traveller can walk in.
 const cabinWood=0x7c5738,cabinDark=0x5d3f27,cabinLight=0x8f6a42,cabinStone=0x5f5148;
-box(0,1.75,-3,5.4,3.5,4.2,cabinWood);solid(0,2.5,-3,5.6,5,4.4);
-// Horizontal log planks on the front and sides, alternating shades.
-for(let i=0;i<6;i++){const shade=i%2?cabinLight:cabinWood;box(0,.35+i*.58,-.88,5.4,.14,.06,shade);for(const s of [-1,1])box(s*2.71,.35+i*.58,-3,.06,.14,4.2,shade)}
+// Wooden floor inside.
+box(0,-.05,-3,5.2,.1,4,0x8a5f3d);
+// Front wall: two panels and a lintel, leaving a 1.34-wide door gap in the middle.
+box(-1.685,1.75,-.9,2.03,3.5,.2,cabinWood);box(1.685,1.75,-.9,2.03,3.5,.2,cabinWood);box(0,2.85,-.9,1.34,1.3,.2,cabinWood);
+// Back and side walls.
+box(0,1.75,-5,5.4,3.5,.2,cabinWood);for(const s of [-1,1])box(s*2.6,1.75,-3,.2,3.5,4.2,cabinWood);
+// Wall colliders, with the same door gap as the visible walls.
+solid(0,1.75,-5.1,5.6,3.5,.2);for(const s of [-1,1])solid(s*2.7,1.75,-3,.2,3.5,4.4);
+solid(-1.685,1.75,-.9,2.03,3.5,.2);solid(1.685,1.75,-.9,2.03,3.5,.2);solid(0,2.85,-.9,1.34,1.3,.2);
+// Horizontal log planks: split around the door on the front, full on the sides.
+for(let i=0;i<6;i++){const y=.35+i*.58,shade=i%2?cabinLight:cabinWood;if(y<2.2){box(-1.685,y,-.79,2.03,.14,.06,shade);box(1.685,y,-.79,2.03,.14,.06,shade)}else box(0,y,-.79,5.4,.14,.06,shade);for(const s of [-1,1])box(s*2.71,y,-3,.06,.14,4.2,shade)}
 // Rounded corner logs.
 for(const [x,z] of [[-2.68,-.92],[2.68,-.92],[-2.68,-5.08],[2.68,-5.08]])cyl(x,1.75,z,.19,.19,3.5,cabinDark,8);
 for(const side of [-1,1]){
@@ -55,12 +63,23 @@ for(const side of [-1,1]){
 }
 const triangle=new T.Shape();triangle.moveTo(-2.7,0);triangle.lineTo(2.7,0);triangle.lineTo(0,1.8);triangle.closePath();
 mesh(new T.ExtrudeGeometry(triangle,{depth:4.2,bevelEnabled:false}),cabinDark,0,3.48,-5.1);
-box(0,1.1,-.83,1.34,2.2,.23,0x4a2e1a);box(.42,1.09,-.64,.13,.13,.12,0xffb24f);
-for(const dx of [-.35,.35])box(dx,1.1,-.70,.12,2,.04,cabinWood);
+// Door, swung open into the cabin so the doorway stays inviting.
+const door=new T.Group();door.position.set(-.67,0,-.95);door.rotation.y=1.9;scene.add(door);
+box(.67,1.1,0,1.34,2.2,.08,0x4a2e1a,door);for(const dx of [.32,1.02])box(dx,1.1,.06,.12,2,.04,cabinWood,door);box(1.15,1.09,.06,.13,.13,.12,0xffb24f,door);
 for(const x of [-1.85,1.85]){box(x,1.85,-.83,.93,1,.24,wood);box(x,1.85,-.69,.75,.82,.06,0xffc35f);box(x,1.85,-.64,.075,.84,.06,wood)}
 // Lit windows: make the warm glass glow in the dark.
 materials.get(0xffc35f).emissive=new T.Color(0xff9e3d);materials.get(0xffc35f).emissiveIntensity=.9;
 box(.95,5.05,-4.3,.55,2,.65,cabinStone);box(.95,6.05,-4.3,.74,.19,.84,snow);
+// Interior, designed as a warm night cabin: rug, bed, table, chairs, stove, shelf, beam, lantern.
+box(0,.01,-2.5,2.2,.02,1.6,0x8a3b2e);
+box(-1.8,.3,-3.9,1.6,.6,1.8,cabinDark);box(-1.8,.65,-3.9,1.5,.3,1.7,0xe8dcc8);box(-1.8,.85,-4.55,1.2,.2,.4,0xf6fbff);box(-1.8,.75,-3.5,1.5,.12,1,0x355d72);solid(-1.8,.6,-3.9,1.6,1.2,1.8);
+box(1.4,.75,-3.2,1.4,.08,.9,0x6b4a2f);for(const [dx,dz] of [[-.6,-.35],[.6,-.35],[-.6,.35],[.6,.35]])box(1.4+dx,.38,-3.2+dz,.08,.76,.08,cabinDark);solid(1.4,.4,-3.2,1.4,.8,.9);
+for(const [cx,cz,back] of [[1.4,-2.1,.22],[1.4,-4.3,-.22]]){box(cx,.45,cz,.5,.08,.5,0x6b4a2f);box(cx,.22,cz,.4,.44,.4,cabinDark);box(cx,.8,cz+back,.5,.7,.06,0x6b4a2f)}
+box(2,1,-4.7,1,2,.6,cabinStone);box(2,1.6,-4.35,.6,.5,.1,0x1a1a1a);box(2,1.6,-4.3,.4,.3,.06,0xff7a1a);solid(2,1,-4.7,1,2,.6);
+materials.get(0xff7a1a).emissive=new T.Color(0xff6a00);materials.get(0xff7a1a).emissiveIntensity=1.4;
+box(-2.45,1.2,-2,.3,2.4,1.2,cabinDark);for(let i=0;i<5;i++)box(-2.45,.6+i*.4,-2.3+i*.15,.32,.3,.12,[0x8a3b2e,0x355d72,0xd99839,0x5d527e,0x37625d][i]);solid(-2.45,1.2,-2,.3,2.4,1.2);
+box(0,3.3,-3,5.4,.18,.18,cabinDark);box(1.4,.95,-3.2,.18,.3,.18,0xffb652);
+const interiorGlow=new T.PointLight(0xffb066,12,8,1.9);interiorGlow.position.set(0,2.2,-3);scene.add(interiorGlow);
 // Chimney smoke: soft puffs that rise, drift and fade, like Bruno's living world.
 const smokePuffs=[];
 for(let i=0;i<10;i++){const s=new T.Mesh(new T.SphereGeometry(.28,8,6),new T.MeshBasicMaterial({color:0xbcc8dd,transparent:true,opacity:.3,depthWrite:false}));scene.add(s);smokePuffs.push({m:s,t:i/10})}
@@ -261,6 +280,7 @@ function frame(now){
  for(const p of smokePuffs){p.t=(p.t+dt*.12)%1;const s=.6+p.t*1.6;p.m.position.set(.95+p.t*1.4+Math.sin(now*.001+p.t*6)*.15,6.2+p.t*4,-4.3+p.t*.3);p.m.scale.set(s,s*.8,s);p.m.material.opacity=.3*(1-p.t)}
  const flick=.92+Math.sin(now*.013)*.05+Math.sin(now*.031)*.03;
  cabinGlow.intensity=22*flick;treeGlow.intensity=9*(.9+Math.sin(now*.021+2)*.12);stoneGlow.intensity=10*(.95+Math.sin(now*.017+4)*.05);
+ interiorGlow.intensity=12*(.9+Math.sin(now*.019+1)*.1);
  materials.get(0xffc35f).emissiveIntensity=.9*flick;
  // Traveller leans into the run, Bruno-style squash-and-stretch, instead of sliding flat.
  const speed=Math.hypot(player.velocity.x,player.velocity.z);
@@ -269,8 +289,11 @@ function frame(now){
  if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
  camera.aspect=w/h;camera.updateProjectionMatrix();
  // Eased chase camera: position and look-at both glide, lambda ~4 like Bruno's.
+ // Inside the cabin, switch to a fixed corner view so the walls and roof never block the room.
+ const insideCabin=traveller.position.x>-2.6&&traveller.position.x<2.6&&traveller.position.z>-5&&traveller.position.z<-1;
  camTarget.lerp(new T.Vector3(traveller.position.x,1.2,traveller.position.z),1-Math.exp(-6*dt));
- camPos.lerp(new T.Vector3(traveller.position.x+9.5*Math.sin(yaw),6.5,traveller.position.z+9.5*Math.cos(yaw)),1-Math.exp(-4*dt));
+ if(insideCabin)camPos.lerp(new T.Vector3(2.3,3,-1.3),1-Math.exp(-4*dt));
+ else camPos.lerp(new T.Vector3(traveller.position.x+9.5*Math.sin(yaw),6.5,traveller.position.z+9.5*Math.cos(yaw)),1-Math.exp(-4*dt));
  camera.position.copy(camPos);camera.lookAt(camTarget);
  foregroundSnow(dt,now,w,h);renderer.render(scene,camera);requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
