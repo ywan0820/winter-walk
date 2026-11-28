@@ -39,19 +39,25 @@ const snow=0x9db2d4, wood=0x634842, blue=0x1d425e;
 box(0,-.32,0,120,.64,120,0x2b4061);solid(0,-.4,0,120,.8,120);
 for(const [x,z,w,d] of [[-19,0,1,40],[19,0,1,40],[0,-19,40,1],[0,19,40,1]])solid(x,2,z,w,6,d);
 // Gabled cabin, separate faces for the roof's thick blanket of snow.
-box(0,1.75,-3,5.4,3.5,4.2,blue);solid(0,2.5,-3,5.6,5,4.4);
+const cabinWood=0x7c5738,cabinDark=0x5d3f27,cabinLight=0x8f6a42,cabinStone=0x5f5148;
+box(0,1.75,-3,5.4,3.5,4.2,cabinWood);solid(0,2.5,-3,5.6,5,4.4);
+// Horizontal log planks on the front and sides, alternating shades.
+for(let i=0;i<6;i++){const shade=i%2?cabinLight:cabinWood;box(0,.35+i*.58,-.88,5.4,.14,.06,shade);for(const s of [-1,1])box(s*2.71,.35+i*.58,-3,.06,.14,4.2,shade)}
+// Rounded corner logs.
+for(const [x,z] of [[-2.68,-.92],[2.68,-.92],[-2.68,-5.08],[2.68,-5.08]])cyl(x,1.75,z,.19,.19,3.5,cabinDark,8);
 for(const side of [-1,1]){
  const roof=box(side*1.44,4.18,-3,3.9,.48,5.3,snow);roof.rotation.z=-side*.58;
- const fascia=box(side*1.44,3.94,-3,3.88,.2,5.32,0x2c5161);fascia.rotation.z=roof.rotation.z;
+ const fascia=box(side*1.44,3.94,-3,3.88,.2,5.32,cabinDark);fascia.rotation.z=roof.rotation.z;
 }
 const triangle=new T.Shape();triangle.moveTo(-2.7,0);triangle.lineTo(2.7,0);triangle.lineTo(0,1.8);triangle.closePath();
-mesh(new T.ExtrudeGeometry(triangle,{depth:4.2,bevelEnabled:false}),blue,0,3.48,-5.1);
-box(0,1.1,-.83,1.34,2.2,.23,0xb34220);box(.42,1.09,-.64,.13,.13,.12,0xffb24f);
+mesh(new T.ExtrudeGeometry(triangle,{depth:4.2,bevelEnabled:false}),cabinDark,0,3.48,-5.1);
+box(0,1.1,-.83,1.34,2.2,.23,0x4a2e1a);box(.42,1.09,-.64,.13,.13,.12,0xffb24f);
+for(const dx of [-.35,.35])box(dx,1.1,-.70,.12,2,.04,cabinWood);
 for(const x of [-1.85,1.85]){box(x,1.85,-.83,.93,1,.24,wood);box(x,1.85,-.69,.75,.82,.06,0xffc35f);box(x,1.85,-.64,.075,.84,.06,wood)}
 // Lit windows: make the warm glass glow in the dark.
 materials.get(0xffc35f).emissive=new T.Color(0xff9e3d);materials.get(0xffc35f).emissiveIntensity=.9;
-box(.95,5.05,-4.3,.55,2,.65,blue);box(.95,6.05,-4.3,.74,.19,.84,snow);
-for(let i=0;i<3;i++)box(0,.09+i*.1,.15-i*.36,1.9,.18+i*.2,.4,0xc5d8e6);
+box(.95,5.05,-4.3,.55,2,.65,cabinStone);box(.95,6.05,-4.3,.74,.19,.84,snow);
+for(let i=0;i<3;i++)box(0,.09+i*.1,.15-i*.36,1.9,.18+i*.2,.4,0x6b4a2f);
 const hx=-7,hz=.2;
 cyl(hx,1.45,hz,.56,1.65,2.9,0xd99839,9);cyl(hx,2.91,hz,.34,.68,.37,snow,9);
 for(const [y,r] of [[.7,1.42],[1.9,.98]])cyl(hx,y,hz,r,r+.04,.12,0x84613f,9);
