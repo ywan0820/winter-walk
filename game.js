@@ -14,7 +14,7 @@ scene.fog=new T.FogExp2(0x132641,.024);
 // Bruno-style chase camera: perspective, not flat orthographic, eased toward the traveller.
 const camera=new T.PerspectiveCamera(48,1,.1,200);
 const camTarget=new T.Vector3(0,1.2,0),camPos=new T.Vector3(-1,9,19);
-scene.add(new T.HemisphereLight(0x8fb0dd,0x1c2a44,1.15));
+const hemi=new T.HemisphereLight(0x8fb0dd,0x1c2a44,1.15);scene.add(hemi);
 const sun=new T.DirectionalLight(0xbcd2ff,1.6);
 sun.position.set(-14,26,12);sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,far:85});
@@ -303,7 +303,13 @@ canvas.onpointermove=e=>{
  gesture.last=e.clientX;
 };
 canvas.onpointerup=e=>{
- if(gesture?.id===e.pointerId&&!gesture.dragged&&e.button===0)throwSnowball(e);
+ if(gesture?.id===e.pointerId&&!gesture.dragged&&e.button===0){
+  if(!started){
+   const bounds=canvas.getBoundingClientRect();
+   aimRay.setFromCamera(new T.Vector2(2*(e.clientX-bounds.left)/bounds.width-1,1-2*(e.clientY-bounds.top)/bounds.height),camera);
+   if(aimRay.intersectObject(traveller,true)[0])startReveal();
+  }else throwSnowball(e);
+ }
  gesture=null;
 };
 canvas.onlostpointercapture=canvas.onpointercancel=()=>{gesture=null};
@@ -382,9 +388,44 @@ function foregroundSnow(dt,time,w,h){
     ink.strokeStyle='rgba(104,143,171,.52)';ink.lineWidth=.85;ink.stroke();
   }
 }
+// Opening: one beam of light on the traveller, everything else hidden in the dark.
+// Click the traveller (or the hint) to start, and the world appears ring by ring.
+let started=false,reveal=0;
+const spawnX=-2,spawnZ=9;
+const travellerObjs=new Set();traveller.traverse(o=>travellerObjs.add(o));
+const spot=new T.SpotLight(0xffe6b0,120,22,.5,.6,1.4);spot.position.set(spawnX,8,spawnZ+1.5);spot.target=traveller;scene.add(spot);scene.add(spot.target);
+const beam=new T.Mesh(new T.CylinderGeometry(.35,1.9,7,16,1,true),new T.MeshBasicMaterial({color:0xfff2c0,transparent:true,opacity:.1,side:T.DoubleSide,depthWrite:false}));
+beam.position.set(spawnX,3.5,spawnZ+.7);scene.add(beam);
+const introDisc=new T.Mesh(new T.CircleGeometry(1.3,24),new T.MeshBasicMaterial({color:0xffe1b0,transparent:true,opacity:.32,depthWrite:false}));
+introDisc.rotation.x=-Math.PI/2;introDisc.position.set(spawnX,.02,spawnZ);scene.add(introDisc);
+const introLight=new T.PointLight(0xffd9a0,7,7,1.8);introLight.position.set(spawnX,2.5,spawnZ+1);scene.add(introLight);
+const introItems=[];
+scene.traverse(o=>{
+ if((o.isMesh||o.isInstancedMesh)&&!travellerObjs.has(o)&&o!==beam&&o!==introDisc){
+  introItems.push({obj:o,dist:Math.hypot(o.position.x-spawnX,o.position.z-spawnZ)});o.visible=false;
+ }
+});
+scene.background=new T.Color(0x05070d);scene.fog=new T.FogExp2(0x05070d,.09);
+camPos.set(spawnX+4,3.2,spawnZ+5);camTarget.set(spawnX,1.2,spawnZ);
+function playChime(){
+ if(!audioCtx||muted)return;
+ const t=audioCtx.currentTime;
+ for(const [f,delay] of [[523.25,0],[783.99,.12],[1046.5,.24]]){
+  const o=audioCtx.createOscillator();o.type='sine';o.frequency.value=f;
+  const g=audioCtx.createGain();g.gain.setValueAtTime(.0001,t+delay);g.gain.exponentialRampToValueAtTime(.18,t+delay+.05);g.gain.exponentialRampToValueAtTime(.001,t+delay+.9);
+  o.connect(g);g.connect(masterGain);o.start(t+delay);o.stop(t+delay+1);
+ }
+}
+function startReveal(){
+ if(started)return;started=true;ensureAudio();playChime();
+ const hint=document.getElementById('introHint');if(hint)hint.style.display='none';
+}
+const introHint=document.getElementById('introHint');
+if(introHint)introHint.onclick=()=>startReveal();
 let previous=performance.now(),phase=0,acc=0;
 function tick(){
  let x=Number(keys.has('d'))-Number(keys.has('a')),z=Number(keys.has('s'))-Number(keys.has('w'));
+ if(!started){x=0;z=0;jump=false}
  const length=Math.hypot(x,z)||1;x/=length;z/=length;
  // Inside a room the camera is fixed in a corner, so W must mean "up the screen" from that camera, not the outdoor orbit yaw.
  let moveYaw=yaw;
@@ -407,11 +448,21 @@ function frame(now){
  scarf.rotation.x=.15+Math.sin(now*.005)*.12;
  for(const [m,b] of props){m.position.copy(b.position);m.quaternion.copy(b.quaternion)}
  fadeTracks(now);drift(now,dt);
+ // Reveal: the world appears ring by ring from the traveller, the night fades in, the beam fades out.
+ if(started&&reveal<1){
+  reveal=Math.min(1,reveal+dt/1.8);
+  for(const it of introItems)it.obj.visible=reveal>=1||reveal*50>it.dist;
+ }
+ scene.background.lerpColors(new T.Color(0x05070d),new T.Color(0x132641),reveal);
+ scene.fog.density=.09+(.024-.09)*reveal;scene.fog.color.copy(scene.background);
+ beam.material.opacity=.1*(1-reveal);introDisc.material.opacity=.32*(1-reveal);introLight.intensity=7*(1-reveal);spot.intensity=120*(1-reveal);
+ beam.visible=introDisc.visible=reveal<1;spot.visible=reveal<1;
  // Chimney smoke rises, drifts and fades; lights flicker like flames.
  for(const p of smokePuffs){p.t=(p.t+dt*.12)%1;const s=.6+p.t*1.6;p.m.position.set(.95+p.t*1.4+Math.sin(now*.001+p.t*6)*.15,6.2+p.t*4,-4.3+p.t*.3);p.m.scale.set(s,s*.8,s);p.m.material.opacity=.3*(1-p.t)}
  const flick=.92+Math.sin(now*.013)*.05+Math.sin(now*.031)*.03;
- cabinGlow.intensity=22*flick;treeGlow.intensity=9*(.9+Math.sin(now*.021+2)*.12);stoneGlow.intensity=10*(.95+Math.sin(now*.017+4)*.05);
- roomGlow.intensity=26*(.92+Math.sin(now*.019+1)*.08);fireGlow.intensity=10*(.9+Math.sin(now*.027)*.15+Math.sin(now*.041)*.05);
+ hemi.intensity=1.15*reveal;sun.intensity=1.6*reveal;
+ cabinGlow.intensity=22*flick*reveal;treeGlow.intensity=9*(.9+Math.sin(now*.021+2)*.12)*reveal;stoneGlow.intensity=10*(.95+Math.sin(now*.017+4)*.05)*reveal;
+ roomGlow.intensity=26*(.92+Math.sin(now*.019+1)*.08)*reveal;fireGlow.intensity=10*(.9+Math.sin(now*.027)*.15+Math.sin(now*.041)*.05)*reveal;
  materials.get(0xffc35f).emissiveIntensity=.9*flick;
  // Traveller leans into the run, Bruno-style squash-and-stretch, instead of sliding flat.
  const speed=Math.hypot(player.velocity.x,player.velocity.z);
@@ -424,11 +475,15 @@ function frame(now){
  const insideCabin=traveller.position.x>-2.6&&traveller.position.x<2.6&&traveller.position.z>-5&&traveller.position.z<-1;
  const inBigRoom=traveller.position.x>39&&traveller.position.x<51&&traveller.position.z>40.5&&traveller.position.z<49.5;
  camTarget.lerp(new T.Vector3(traveller.position.x,1.2,traveller.position.z),1-Math.exp(-6*dt));
- if(inBigRoom)camPos.lerp(new T.Vector3(RX+5,4.5,RZ-4),1-Math.exp(-4*dt));
+ if(!started){
+  // Before the start, the camera slowly orbits the lit traveller in the dark.
+  const a=now*.00025;
+  camPos.lerp(new T.Vector3(traveller.position.x+Math.sin(a)*5,3.2,traveller.position.z+Math.cos(a)*5),1-Math.exp(-3*dt));
+ }else if(inBigRoom)camPos.lerp(new T.Vector3(RX+5,4.5,RZ-4),1-Math.exp(-4*dt));
  else if(insideCabin)camPos.lerp(new T.Vector3(2.3,3,-1.3),1-Math.exp(-4*dt));
  else camPos.lerp(new T.Vector3(traveller.position.x+9.5*Math.sin(yaw),6.5,traveller.position.z+9.5*Math.cos(yaw)),1-Math.exp(-4*dt));
  camera.position.copy(camPos);camera.lookAt(camTarget);
- updateHotspots(now,w,h);
+ if(started)updateHotspots(now,w,h);
  // Wind is quieter indoors.
  if(windGain)windGain.gain.value+=((inBigRoom?.03:.12)-windGain.gain.value)*.02;
  // Show the door button only when the traveller is close enough to use a door.
