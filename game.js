@@ -2,14 +2,6 @@ import * as T from './vendor/three.js';
 import * as C from './vendor/physics.js';
 const canvas=document.querySelector('canvas');
 const renderer=new T.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=T.PCFSoftShadowMap;
-const scene=new T.Scene();scene.background=new T.Color(0xd1e1ee);scene.fog=new T.FogExp2(0xd1e1ee,.018);
-const camera=new T.OrthographicCamera(-16,16,10,-10,.1,110);
-
-const canvas=document.querySelector('canvas');
-const renderer=new T.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -88,6 +80,7 @@ for(const [x,y,z] of [[-.5,.49,6.1],[.52,.49,6],[.03,1.48,6.02],[-1.6,.49,5.6]])
 }
 const traveller=new T.Group();scene.add(traveller);
 const player=new C.Body({mass:8,position:new C.Vec3(-2,1.2,9),fixedRotation:true,allowSleep:false});
+const boots=new C.Material("boots"); player.material=boots; world.addContactMaterial(new C.ContactMaterial(boots,world.defaultMaterial,{friction:0,restitution:0})); for(const body of world.bodies)body.material=world.defaultMaterial;
 player.addShape(new C.Sphere(.37),new C.Vec3(0,-.48,0));player.addShape(new C.Sphere(.38),new C.Vec3(0,.17,0));player.updateMassProperties();world.addBody(player);
 const coat=box(0,.97,0,.78,.85,.53,0xec8433,traveller);coat.rotation.x=.12;
 box(0,1.66,0,.64,.64,.61,0xf29643,traveller);box(0,1.62,.31,.43,.4,.1,0xffddac,traveller);
@@ -133,4 +126,6 @@ function frame(now){
  camera.position.set(cx+21*Math.sin(yaw),16,cz+21*Math.cos(yaw));camera.lookAt(cx,1,cz);
  renderer.render(scene,camera);requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
+
+
 
