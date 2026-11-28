@@ -38,15 +38,28 @@ const emblems=[
  ['SPSS',0x4e687d,ctx=>{stroke(ctx,[[60,12],[36,12],[48,29],[35,46],[61,46]],5);ctx.font='bold 26px Arial';ctx.textAlign='center';ctx.fillText('SPSS',48,75)}]
 ];
 export function stoneCircle(scene,world,cx,cz){
-  const rim=new T.CylinderGeometry(4.08,4.22,.16,48);
-  const terrace=new T.Mesh(rim,new T.MeshStandardMaterial({color:0xa4b4bf,roughness:1,flatShading:true}));
-  terrace.position.set(cx,.06,cz);terrace.receiveShadow=true;scene.add(terrace);
-  const base=new C.Body({mass:0,shape:new C.Cylinder(4.08,4.22,.16,48),position:new C.Vec3(cx,.06,cz)});world.addBody(base);
-  const cap=new T.Mesh(new T.CylinderGeometry(4,4.08,.035,48),new T.MeshStandardMaterial({color:0xe5edf0,roughness:1}));
-  cap.position.set(cx,.143,cz);cap.receiveShadow=true;scene.add(cap);
+  // One 180-degree horseshoe shelf. Its empty half opens toward the traveller.
+  const radius=3.72, start=-Math.PI*.5, segments=32;
+  const shelf=new T.Shape();
+  shelf.absarc(0,0,4.34,0,Math.PI,false);
+  shelf.absarc(0,0,3.08,Math.PI,0,true);
+  shelf.closePath();
+  function arcLayer(y,h,color){
+    const geometry=new T.ExtrudeGeometry(shelf,{depth:h,bevelEnabled:false,curveSegments:32});
+    geometry.rotateX(-Math.PI/2);
+    const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:1}));
+    m.position.set(cx,y,cz);m.receiveShadow=true;scene.add(m);
+  }
+  arcLayer(0,.12,0x869ca9);arcLayer(.12,.035,0xe1eaf2);
+  for(let j=0;j<segments;j++){
+    const a=start+(j+.5)*Math.PI/segments;
+    const body=new C.Body({mass:0,shape:new C.Box(new C.Vec3(.22,.0775,.64)),
+      position:new C.Vec3(cx+radius*Math.sin(a),.0775,cz-radius*Math.cos(a))});
+    body.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),-a);world.addBody(body);
+  }
   return emblems.map(([name,color,draw],i)=>{
-    const angle=Math.PI*.5 + i*Math.PI/(emblems.length-1) - .36,x=cx+3.45*Math.sin(angle),z=cz+3.45*Math.cos(angle);
-    const outline=new T.Shape();
+    const angle=start+.075+i*(Math.PI-.15)/(emblems.length-1);
+    const x=cx+radius*Math.sin(angle),z=cz-radius*Math.cos(angle);    const outline=new T.Shape();
     const corners=[[-.51,-.85],[.48,-.85],[.58,-.62],[.52,.58],[.33,.82],[-.19,.87],[-.5,.68],[-.59,.26]];
     corners.forEach(([u,v],j)=>j?outline.lineTo(u,v):outline.moveTo(u,v));outline.closePath();
     const geometry=new T.ExtrudeGeometry(outline,{depth:.27,bevelEnabled:true,bevelSegments:1,bevelThickness:.065,bevelSize:.065});
@@ -57,9 +70,10 @@ export function stoneCircle(scene,world,cx,cz){
     for(const side of [-1,1]){const mark=new T.Mesh(glyph,chalk);mark.scale.setScalar(.98);mark.position.set(0,.12,side*.2);mark.rotation.y=side>0?0:Math.PI;mark.castShadow=true;group.add(mark)}
     scene.add(group);
     const rigid=new C.Body({mass:1.35,shape:new C.Box(new C.Vec3(.55,.91,.2)),position:new C.Vec3(x,1.06,z),angularDamping:.13});
-    rigid.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),angle);
+    rigid.quaternion.setFromAxisAngle(new C.Vec3(0,1,0),-angle*.52);
     world.addBody(rigid);group.position.copy(rigid.position);group.quaternion.copy(rigid.quaternion);
     return [group,rigid];
   });
 }
+
 

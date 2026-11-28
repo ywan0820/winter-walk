@@ -1,4 +1,4 @@
-import {stoneCircle} from './stones.js';
+import {stoneCircle} from './stones.js?v=half-arc-3';
 import * as T from './vendor/three.js';
 import * as C from './vendor/physics.js';
 const canvas=document.querySelector('canvas');
@@ -90,8 +90,48 @@ function press(k){if(k===' '&&!keys.has(k))jump=true;keys.add(k)}
 addEventListener('keydown',e=>{const k=aliases[e.key.toLowerCase()]||e.key.toLowerCase();if('wasd '.includes(k)){e.preventDefault();press(k)}});
 addEventListener('keyup',e=>keys.delete(aliases[e.key.toLowerCase()]||e.key.toLowerCase()));onblur=()=>{keys.clear();jump=false};
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)}
-let yaw=.25,drag=null;canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX};
-canvas.onpointermove=e=>{if(drag!==null){yaw-=(e.clientX-drag)*.008;drag=e.clientX}};canvas.onlostpointercapture=()=>drag=null;
+let yaw=.25, gesture=null, throwPose=0;
+const balls=[], ballGeometry=new T.IcosahedronGeometry(.26,1);
+const ballSurface=new T.MeshStandardMaterial({color:0xf6fbff,roughness:.95,flatShading:true});
+const aimRay=new T.Raycaster(),snowPlane=new T.Plane(new T.Vector3(0,1,0),0);
+const targets=props.map(([model])=>model);
+function clearBall(i){
+ const ball=balls[i];world.removeBody(ball.body);scene.remove(ball.model);balls.splice(i,1);
+}
+function throwSnowball(e){
+ const bounds=canvas.getBoundingClientRect();
+ aimRay.setFromCamera(new T.Vector2(2*(e.clientX-bounds.left)/bounds.width-1,1-2*(e.clientY-bounds.top)/bounds.height),camera);
+ const hit=aimRay.intersectObjects(targets,true)[0],target=new T.Vector3();
+ if(hit)target.copy(hit.point);else if(!aimRay.ray.intersectPlane(snowPlane,target))return;
+ const dx=target.x-player.position.x,dz=target.z-player.position.z;
+ const length=Math.hypot(dx,dz);
+ if(length<.7)return;
+ const nx=dx/length,nz=dz/length;
+ traveller.rotation.y=Math.atan2(nx,nz);throwPose=.3;
+ const origin=new C.Vec3(player.position.x+.84*nx,player.position.y+.58,player.position.z+.84*nz);
+ const range=Math.min(19,length-.84),duration=Math.max(.24,range/11);
+ const body=new C.Body({mass:.85,shape:new C.Sphere(.26),position:origin,linearDamping:0});
+ body.velocity.set(nx*range/duration,(target.y+.13-origin.y)/duration-world.gravity.y*duration/2,nz*range/duration);
+ const model=new T.Mesh(ballGeometry,ballSurface);model.castShadow=model.receiveShadow=true;model.position.copy(origin);
+ if(balls.length>=28)clearBall(0);
+ scene.add(model);world.addBody(body);balls.push({model,body,age:0});
+}
+canvas.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return;
+ canvas.setPointerCapture(e.pointerId);
+ gesture={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,dragged:false};
+};
+canvas.onpointermove=e=>{
+ if(!gesture||e.pointerId!==gesture.id)return;
+ if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>5)gesture.dragged=true;
+ if(gesture.dragged)yaw-=(e.clientX-gesture.last)*.008;
+ gesture.last=e.clientX;
+};
+canvas.onpointerup=e=>{
+ if(gesture?.id===e.pointerId&&!gesture.dragged&&e.button===0)throwSnowball(e);
+ gesture=null;
+};
+canvas.onlostpointercapture=canvas.onpointercancel=()=>{gesture=null};
 // World-space flakes retain their depth when the camera turns.
 const flakes=new Float32Array(1000*3),flakeSize=new Float32Array(1000);
 const flakeMesh=new T.InstancedMesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xffffff}),1000);
@@ -158,12 +198,14 @@ function tick(){
  const grounded=world.contacts.some(c=>(c.bi===player&&c.ni.y<-.55)||(c.bj===player&&c.ni.y>.55));
  const oldX=player.position.x,oldZ=player.position.z;
  if(jump&&grounded)v.y=5.8;jump=false;world.step(1/60);
- if(x||z){traveller.rotation.y=Math.atan2(vx,vz);const distance=Math.hypot(player.position.x-oldX,player.position.z-oldZ);phase+=distance*Math.PI/.54; if(grounded && Math.abs(v.y)<.4 && player.position.y<.89 && Math.hypot(player.position.x-tx,player.position.z-tz)>4.25){stride+=distance;if(stride>=.54){stride%=.54;leavePrint(player.position.x,player.position.z,traveller.rotation.y)}}else stride=0}else phase=0;
+ if(x||z){traveller.rotation.y=Math.atan2(vx,vz);const distance=Math.hypot(player.position.x-oldX,player.position.z-oldZ);phase+=distance*Math.PI/.54; if(grounded && Math.abs(v.y)<.4 && player.position.y<.89){stride+=distance;if(stride>=.54){stride%=.54;leavePrint(player.position.x,player.position.z,traveller.rotation.y)}}else stride=0}else phase=0;
 }
 function frame(now){
  const dt=Math.min((now-previous)/1000,.08);previous=now;acc+=dt;while(acc>=1/60){tick();acc-=1/60}
  traveller.position.copy(player.position);traveller.position.y-=.85;
  legs.forEach((l,i)=>{l.rotation.x=Math.sin(phase+i*Math.PI)*.56;arms[i].rotation.x=-l.rotation.x*.7});
+ if(throwPose>0){throwPose=Math.max(0,throwPose-dt);arms[1].rotation.x=-1.6*Math.sin(throwPose/.3*Math.PI);}
+ for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.age+=dt;if(b.age>5){clearBall(i);continue}b.model.position.copy(b.body.position);b.model.quaternion.copy(b.body.quaternion);}
  scarf.rotation.x=.15+Math.sin(now*.005)*.12;
  for(const [m,b] of props){m.position.copy(b.position);m.quaternion.copy(b.quaternion)}
  drift(now,dt);
@@ -174,6 +216,7 @@ function frame(now){
  camera.position.set(cx+21*Math.sin(yaw),16,cz+21*Math.cos(yaw));camera.lookAt(cx,1,cz);
  foregroundSnow(dt,now,w,h);renderer.render(scene,camera);requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
+
 
 
 
