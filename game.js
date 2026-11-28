@@ -22,6 +22,48 @@ sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;scene.add(sun);
 // Warm cabin and stone-circle glow against the blue night.
 const cabinGlow=new T.PointLight(0xffb066,22,13,1.9);cabinGlow.position.set(0,2,-.2);scene.add(cabinGlow);
 const stoneGlow=new T.PointLight(0xffc27d,10,9,1.9);stoneGlow.position.set(7,2.6,-1);scene.add(stoneGlow);
+// Procedural audio, no sound files: wind, footsteps, throw whoosh, impact thud.
+// Web Audio needs a user gesture, so it starts on the first key or pointer press.
+let audioCtx=null,masterGain=null,windGain=null,noiseBuf=null,muted=false;
+function ensureAudio(){
+ if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return}
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=muted?0:.9;masterGain.connect(audioCtx.destination);
+ const len=audioCtx.sampleRate*2;noiseBuf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+ const d=noiseBuf.getChannelData(0);let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=last*3.5}
+ const src=audioCtx.createBufferSource();src.buffer=noiseBuf;src.loop=true;
+ const lp=audioCtx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;
+ windGain=audioCtx.createGain();windGain.gain.value=.12;
+ src.connect(lp);lp.connect(windGain);windGain.connect(masterGain);src.start();
+ const lfo=audioCtx.createOscillator();lfo.frequency.value=.07;const lfoGain=audioCtx.createGain();lfoGain.gain.value=.05;lfo.connect(lfoGain);lfoGain.connect(windGain.gain);lfo.start();
+}
+function noiseBurst(dur,filterType,freq,vol){
+ if(!audioCtx||muted)return;
+ const t=audioCtx.currentTime;
+ const src=audioCtx.createBufferSource();src.buffer=noiseBuf;
+ const f=audioCtx.createBiquadFilter();f.type=filterType;f.frequency.value=freq;
+ const g=audioCtx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ src.connect(f);f.connect(g);g.connect(masterGain);src.start(t);src.stop(t+dur+.05);
+}
+function playStep(){noiseBurst(.14,'lowpass',700+Math.random()*300,.22)}
+function playThrow(){
+ if(!audioCtx||muted)return;
+ const t=audioCtx.currentTime;
+ const src=audioCtx.createBufferSource();src.buffer=noiseBuf;
+ const f=audioCtx.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(1600,t+.22);
+ const g=audioCtx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.08);g.gain.exponentialRampToValueAtTime(.001,t+.28);
+ src.connect(f);f.connect(g);g.connect(masterGain);src.start(t);src.stop(t+.3);
+}
+function playImpact(strength){
+ noiseBurst(.18,'lowpass',300,Math.min(.5,.15+strength*.04));
+ if(!audioCtx||muted)return;
+ const t=audioCtx.currentTime,o=audioCtx.createOscillator();o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(55,t+.15);
+ const g=audioCtx.createGain();g.gain.setValueAtTime(Math.min(.35,.1+strength*.03),t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
+ o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+.2);
+}
+function toggleMute(){muted=!muted;if(masterGain)masterGain.gain.value=muted?0:.9;const b=document.getElementById('soundBtn');if(b)b.textContent=muted?'🔇 声音：关':'🔊 声音：开'}
+const soundBtn=document.getElementById('soundBtn');
+if(soundBtn)soundBtn.onclick=()=>{ensureAudio();toggleMute()};
 const world=new C.World({gravity:new C.Vec3(0,-15,0),allowSleep:true});
 world.defaultContactMaterial.friction=.4;
 const geoBox=new T.BoxGeometry(), materials=new Map();
@@ -184,8 +226,8 @@ const legs=[],arms=[];for(const s of [-1,1]){
  const arm=new T.Group();traveller.add(arm);arm.position.set(s*.44,1.26,0);box(0,-.23,0,.22,.48,.24,0xe77e2b,arm);arms.push(arm);
 }
 const keys=new Set(),aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};let jump=false;
-function press(k){if(k===' '&&!keys.has(k))jump=true;keys.add(k)}
-addEventListener('keydown',e=>{const k=aliases[e.key.toLowerCase()]||e.key.toLowerCase();if(k==='e'){tryDoor();return}if('wasd '.includes(k)){e.preventDefault();press(k)}});
+function press(k){ensureAudio();if(k===' '&&!keys.has(k))jump=true;keys.add(k)}
+addEventListener('keydown',e=>{const k=aliases[e.key.toLowerCase()]||e.key.toLowerCase();if(k==='m'){ensureAudio();toggleMute();return}if(k==='e'){tryDoor();return}if('wasd '.includes(k)){e.preventDefault();press(k)}});
 addEventListener('keyup',e=>keys.delete(aliases[e.key.toLowerCase()]||e.key.toLowerCase()));onblur=()=>{keys.clear();jump=false};
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)}
 let yaw=.25, gesture=null, throwPose=0;
@@ -195,6 +237,7 @@ const aimRay=new T.Raycaster(),snowPlane=new T.Plane(new T.Vector3(0,1,0),0);
 const targets=props.map(([model])=>model);
 // Teleport between the cabin door and the big room, which is a separate space at (45,45).
 function teleportTo(x,z){
+ noiseBurst(.3,'bandpass',800,.15);
  player.position.set(x,1.2,z);player.velocity.set(0,0,0);
  traveller.position.set(x,.35,z);traveller.rotation.y=Math.PI;
  const inRoom=x>39&&x<51&&z>40.5&&z<49.5;
@@ -202,6 +245,7 @@ function teleportTo(x,z){
  if(inRoom)camPos.set(RX+5,4.5,RZ-4);else camPos.set(x+9.5*Math.sin(yaw),6.5,z+9.5*Math.cos(yaw));
 }
 function tryDoor(){
+ ensureAudio();
  const p=player.position;
  if(p.x>39&&p.x<51&&p.z>40.5&&p.z<49.5){if(Math.hypot(p.x-RX,p.z-(RZ+4.5))<4){teleportTo(0,2.5);return true}}
  else if(Math.hypot(p.x,p.z+.9)<3.5){teleportTo(RX,48);return true}
@@ -229,12 +273,16 @@ function throwSnowball(e){
  const range=Math.min(19,length-.84),duration=Math.max(.24,range/11);
  const body=new C.Body({mass:.85,shape:new C.Sphere(.26),position:origin,linearDamping:0});
  body.velocity.set(nx*range/duration,(target.y+.13-origin.y)/duration-world.gravity.y*duration/2,nz*range/duration);
+ let lastHit=0;
+ body.addEventListener('collide',e=>{const now=performance.now();if(now-lastHit<200)return;let s=4;try{s=Math.abs(e.contact.getImpactVelocityAlongNormal())}catch(_){}if(s>1.5){lastHit=now;playImpact(s)}});
+ playThrow();
  const model=new T.Mesh(ballGeometry,ballSurface);model.castShadow=model.receiveShadow=true;model.position.copy(origin);
  if(balls.length>=28)clearBall(0);
  scene.add(model);world.addBody(body);balls.push({model,body,age:0});
 }
 canvas.onpointerdown=e=>{
  if(e.button!==0||!e.isPrimary)return;
+ ensureAudio();
  canvas.setPointerCapture(e.pointerId);
  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,dragged:false};
 };
@@ -348,7 +396,7 @@ function tick(){
  const grounded=world.contacts.some(c=>(c.bi===player&&c.ni.y<-.55)||(c.bj===player&&c.ni.y>.55));
  const oldX=player.position.x,oldZ=player.position.z;
  if(jump&&grounded)v.y=5.8;jump=false;world.step(1/60);
- if(x||z){traveller.rotation.y=Math.atan2(vx,vz);const distance=Math.hypot(player.position.x-oldX,player.position.z-oldZ);phase+=distance*Math.PI/.54; if(grounded && Math.abs(v.y)<.4 && player.position.y<.89){stride+=distance;if(stride>=.54){stride%=.54;leavePrint(player.position.x,player.position.z,traveller.rotation.y)}}else stride=0}else phase=0;
+ if(x||z){traveller.rotation.y=Math.atan2(vx,vz);const distance=Math.hypot(player.position.x-oldX,player.position.z-oldZ);phase+=distance*Math.PI/.54; if(grounded && Math.abs(v.y)<.4 && player.position.y<.89){stride+=distance;if(stride>=.54){stride%=.54;leavePrint(player.position.x,player.position.z,traveller.rotation.y);playStep()}}else stride=0}else phase=0;
 }
 function frame(now){
  const dt=Math.min((now-previous)/1000,.08);previous=now;acc+=dt;while(acc>=1/60){tick();acc-=1/60}
@@ -381,6 +429,8 @@ function frame(now){
  else camPos.lerp(new T.Vector3(traveller.position.x+9.5*Math.sin(yaw),6.5,traveller.position.z+9.5*Math.cos(yaw)),1-Math.exp(-4*dt));
  camera.position.copy(camPos);camera.lookAt(camTarget);
  updateHotspots(now,w,h);
+ // Wind is quieter indoors.
+ if(windGain)windGain.gain.value+=((inBigRoom?.03:.12)-windGain.gain.value)*.02;
  // Show the door button only when the traveller is close enough to use a door.
  if(doorBtn){const state=inBigRoom?(Math.hypot(traveller.position.x-RX,traveller.position.z-(RZ+4.5))<4?'出门':''):(Math.hypot(traveller.position.x,traveller.position.z+.9)<3.5?'进屋':'');if(state!==doorBtnState){doorBtnState=state;doorBtn.style.display=state?'block':'none';doorBtn.textContent=state}}
  foregroundSnow(dt,now,w,h);renderer.render(scene,camera);requestAnimationFrame(frame);
