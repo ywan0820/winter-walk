@@ -45,7 +45,7 @@ export function stoneCircle(scene,world,cx,cz){
   const cap=new T.Mesh(new T.CylinderGeometry(4,4.08,.035,48),new T.MeshStandardMaterial({color:0xe5edf0,roughness:1}));
   cap.position.set(cx,.143,cz);cap.receiveShadow=true;scene.add(cap);
   return emblems.map(([name,color,draw],i)=>{
-    const angle=(i-1)*Math.PI*2/7+.13,x=cx+3.02*Math.sin(angle),z=cz+3.02*Math.cos(angle);
+    const angle=Math.PI*.5 + i*Math.PI/(emblems.length-1) - .36,x=cx+3.45*Math.sin(angle),z=cz+3.45*Math.cos(angle);
     const outline=new T.Shape();
     const corners=[[-.51,-.85],[.48,-.85],[.58,-.62],[.52,.58],[.33,.82],[-.19,.87],[-.5,.68],[-.59,.26]];
     corners.forEach(([u,v],j)=>j?outline.lineTo(u,v):outline.moveTo(u,v));outline.closePath();
@@ -62,3 +62,4 @@ export function stoneCircle(scene,world,cx,cz){
     return [group,rigid];
   });
 }
+

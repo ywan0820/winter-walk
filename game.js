@@ -92,8 +92,40 @@ addEventListener('keyup',e=>keys.delete(aliases[e.key.toLowerCase()]||e.key.toLo
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)}
 let yaw=.25,drag=null;canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX};
 canvas.onpointermove=e=>{if(drag!==null){yaw-=(e.clientX-drag)*.008;drag=e.clientX}};canvas.onlostpointercapture=()=>drag=null;
-const flakes=new Float32Array(1800);for(let i=0;i<flakes.length;i+=3){flakes[i]=(rand()-.5)*47;flakes[i+1]=rand()*18;flakes[i+2]=(rand()-.5)*47}
-const flakeGeo=new T.BufferGeometry();flakeGeo.setAttribute('position',new T.BufferAttribute(flakes,3));const snowfall=new T.Points(flakeGeo,new T.PointsMaterial({color:0xffffff,size:.075}));scene.add(snowfall);
+// World-space flakes retain their depth when the camera turns.
+const flakes=new Float32Array(1000*3),flakeSize=new Float32Array(1000);
+const flakeMesh=new T.InstancedMesh(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xffffff}),1000);
+const stamp=new T.Object3D();
+for(let n=0;n<flakeSize.length;n++){
+  flakes[n*3]=(rand()-.5)*48;flakes[n*3+1]=rand()*17;flakes[n*3+2]=(rand()-.5)*48;
+  flakeSize[n]=.025+rand()*.055;
+  flakeMesh.setColorAt(n,new T.Color(n%4===0?0xc2d3e4:0xffffff));
+}
+flakeMesh.frustumCulled=false;scene.add(flakeMesh);
+function drift(now,dt){
+  for(let n=0;n<flakeSize.length;n++){
+    const i=n*3,r=flakeSize[n];
+    flakes[i]+=(.55+Math.sin(now*.0008+n)*.4)*dt;
+    flakes[i+1]-=(.7+r*15)*dt;flakes[i+2]+=.22*dt;
+    if(flakes[i+1]<0){flakes[i+1]=17;flakes[i]=(rand()-.5)*48;flakes[i+2]=(rand()-.5)*48}
+    stamp.position.set(flakes[i],flakes[i+1],flakes[i+2]);stamp.scale.set(r*.8,r,r*.8);stamp.updateMatrix();flakeMesh.setMatrixAt(n,stamp.matrix);
+  }
+  flakeMesh.instanceMatrix.needsUpdate=true;
+}
+const sole=new T.Shape();
+sole.moveTo(-.09,-.16);sole.lineTo(.09,-.16);sole.lineTo(.115,.08);
+sole.quadraticCurveTo(.11,.22,0,.23);sole.quadraticCurveTo(-.115,.22,-.115,.08);sole.closePath();
+const tread=new T.ShapeGeometry(sole);tread.rotateX(Math.PI/2);
+const prints=new T.InstancedMesh(tread,new T.MeshBasicMaterial({color:0xabc2d3,side:T.DoubleSide}),240);
+prints.count=0;prints.frustumCulled=false;scene.add(prints);
+let nextPrint=0,leftStep=false,stride=0;
+function leavePrint(px,pz,heading){
+  const offset=leftStep?-.15:.15;leftStep=!leftStep;
+  stamp.scale.setScalar(1);stamp.position.set(px+Math.cos(heading)*offset,.013,pz-Math.sin(heading)*offset);
+  stamp.rotation.set(0,heading,0);stamp.updateMatrix();prints.setMatrixAt(nextPrint,stamp.matrix);
+  nextPrint=(nextPrint+1)%240;prints.count=Math.min(240,prints.count+1);prints.instanceMatrix.needsUpdate=true;
+  stamp.rotation.set(0,0,0);
+}
 let previous=performance.now(),phase=0,acc=0;
 function tick(){
  let x=Number(keys.has('d'))-Number(keys.has('a')),z=Number(keys.has('s'))-Number(keys.has('w'));
@@ -101,8 +133,9 @@ function tick(){
  const vx=(x*Math.cos(yaw)+z*Math.sin(yaw))*4.9,vz=(z*Math.cos(yaw)-x*Math.sin(yaw))*4.9;
  const v=player.velocity;v.x+=(vx-v.x)*.23;v.z+=(vz-v.z)*.23;
  const grounded=world.contacts.some(c=>(c.bi===player&&c.ni.y<-.55)||(c.bj===player&&c.ni.y>.55));
+ const oldX=player.position.x,oldZ=player.position.z;
  if(jump&&grounded)v.y=5.8;jump=false;world.step(1/60);
- if(x||z){traveller.rotation.y=Math.atan2(vx,vz);phase+=.19}else phase=0;
+ if(x||z){traveller.rotation.y=Math.atan2(vx,vz);const distance=Math.hypot(player.position.x-oldX,player.position.z-oldZ);phase+=distance*Math.PI/.54; if(grounded && Math.abs(v.y)<.4 && player.position.y<.89 && Math.hypot(player.position.x-tx,player.position.z-tz)>4.25){stride+=distance;if(stride>=.54){stride%=.54;leavePrint(player.position.x,player.position.z,traveller.rotation.y)}}else stride=0}else phase=0;
 }
 function frame(now){
  const dt=Math.min((now-previous)/1000,.08);previous=now;acc+=dt;while(acc>=1/60){tick();acc-=1/60}
@@ -110,8 +143,7 @@ function frame(now){
  legs.forEach((l,i)=>{l.rotation.x=Math.sin(phase+i*Math.PI)*.56;arms[i].rotation.x=-l.rotation.x*.7});
  scarf.rotation.x=.15+Math.sin(now*.005)*.12;
  for(const [m,b] of props){m.position.copy(b.position);m.quaternion.copy(b.quaternion)}
- for(let i=0;i<flakes.length;i+=3){flakes[i]+=.24*dt;flakes[i+1]-=1.18*dt;if(flakes[i+1]<0){flakes[i+1]=18;flakes[i]=(rand()-.5)*47}}
- flakeGeo.attributes.position.needsUpdate=true;
+ drift(now,dt);
  const w=canvas.clientWidth,h=canvas.clientHeight,ratio=w/h,span=Math.max(10,10/ratio);
  if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);
  camera.left=-span*ratio;camera.right=span*ratio;camera.top=span;camera.bottom=-span;camera.updateProjectionMatrix();
@@ -119,6 +151,7 @@ function frame(now){
  camera.position.set(cx+21*Math.sin(yaw),16,cz+21*Math.cos(yaw));camera.lookAt(cx,1,cz);
  renderer.render(scene,camera);requestAnimationFrame(frame);
 }requestAnimationFrame(frame);
+
 
 
 
