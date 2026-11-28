@@ -69,6 +69,9 @@ for(const [dx,dz,y] of [[-2,.3,4.5],[1.4,1,4.8],[1.8,-1,5],[.2,-.3,6]]){
  branch([tx+dx*.65,3.62,tz+dz*.65],[tx+dx*1.4,3.99,tz+dz*.9],.16,.08,wood);
 }solid(tx,2,tz,1,4,1);
 for(let i=0;i<4;i++)box(tx-1.5+i*.59,.35,tz+1,.19,.44+i*.13,.25,0xffb652);
+// Lit tree lanterns: make the amber boxes glow like the cabin windows.
+materials.get(0xffb652).emissive=new T.Color(0xff8c1a);materials.get(0xffb652).emissiveIntensity=1.1;
+const treeGlow=new T.PointLight(0xffa54d,9,7,1.9);treeGlow.position.set(tx-.6,1.1,tz+1);scene.add(treeGlow);
 let seed=127;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 for(let i=0;i<83;i++){
  const x=(rand()-.5)*64,z=(rand()-.5)*60;if(Math.abs(x)<13&&z>-10&&z<15)continue;
