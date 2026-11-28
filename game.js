@@ -248,7 +248,10 @@ canvas.onpointermove=e=>{
   return;
  }
  if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>5)gesture.dragged=true;
- if(gesture.dragged)yaw-=(e.clientX-gesture.last)*.008;
+ // Inside a room the camera is fixed, so dragging must not turn the outdoor yaw and scramble the keys.
+ const inRoom=traveller.position.x>39&&traveller.position.x<51&&traveller.position.z>40.5&&traveller.position.z<49.5;
+ const inCabin=traveller.position.x>-2.6&&traveller.position.x<2.6&&traveller.position.z>-5&&traveller.position.z<-1;
+ if(gesture.dragged&&!inRoom&&!inCabin)yaw-=(e.clientX-gesture.last)*.008;
  gesture.last=e.clientX;
 };
 canvas.onpointerup=e=>{
@@ -335,7 +338,12 @@ let previous=performance.now(),phase=0,acc=0;
 function tick(){
  let x=Number(keys.has('d'))-Number(keys.has('a')),z=Number(keys.has('s'))-Number(keys.has('w'));
  const length=Math.hypot(x,z)||1;x/=length;z/=length;
- const vx=(x*Math.cos(yaw)+z*Math.sin(yaw))*4.9,vz=(z*Math.cos(yaw)-x*Math.sin(yaw))*4.9;
+ // Inside a room the camera is fixed in a corner, so W must mean "up the screen" from that camera, not the outdoor orbit yaw.
+ let moveYaw=yaw;
+ const px=player.position.x,pz=player.position.z;
+ if(px>39&&px<51&&pz>40.5&&pz<49.5)moveYaw=Math.atan2(-(px-(RX+5)),-(pz-(RZ-4)));
+ else if(px>-2.6&&px<2.6&&pz>-5&&pz<-1)moveYaw=Math.atan2(-(px-2.3),-(pz+1.3));
+ const vx=(x*Math.cos(moveYaw)+z*Math.sin(moveYaw))*4.9,vz=(z*Math.cos(moveYaw)-x*Math.sin(moveYaw))*4.9;
  const v=player.velocity;v.x+=(vx-v.x)*.23;v.z+=(vz-v.z)*.23;
  const grounded=world.contacts.some(c=>(c.bi===player&&c.ni.y<-.55)||(c.bj===player&&c.ni.y>.55));
  const oldX=player.position.x,oldZ=player.position.z;
