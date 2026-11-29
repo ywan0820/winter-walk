@@ -215,15 +215,29 @@ const traveller=new T.Group();scene.add(traveller);
 const player=new C.Body({mass:8,position:new C.Vec3(-2,1.2,9),fixedRotation:true,allowSleep:false});
 const boots=new C.Material("boots"); player.material=boots; world.addContactMaterial(new C.ContactMaterial(boots,world.defaultMaterial,{friction:0,restitution:0})); for(const body of world.bodies)body.material=world.defaultMaterial;
 player.addShape(new C.Sphere(.37),new C.Vec3(0,-.48,0));player.addShape(new C.Sphere(.38),new C.Vec3(0,.17,0));player.updateMassProperties();world.addBody(player);
-const coat=box(0,.97,0,.78,.85,.53,0xec8433,traveller);coat.rotation.x=.12;
-box(0,1.66,0,.64,.64,.61,0xf29643,traveller);box(0,1.62,.31,.43,.4,.1,0xffddac,traveller);
-for(const x of [-.12,.12])box(x,1.67,.37,.055,.08,.035,0x263942,traveller);
-box(0,1.04,-.36,.54,.61,.28,blue,traveller);box(0,1.37,0,.73,.16,.63,0xdb4932,traveller);
-const scarf=box(-.16,1.32,-.57,.21,.12,.66,0xd94830,traveller);
+// Rounded chibi traveller: big round head, beanie, tapered coat, capsule limbs, mittens and boots.
+function sphere(x,y,z,r,color,parent,sx=1,sy=1,sz=1){const m=mesh(new T.SphereGeometry(r,14,12),color,x,y,z,parent);m.scale.set(sx,sy,sz);return m}
+function capsule(x,y,z,r,len,color,parent){return mesh(new T.CapsuleGeometry(r,len,4,12),color,x,y,z,parent)}
+const coat=mesh(new T.CylinderGeometry(.34,.46,.85,12),0xec8433,0,.97,0,traveller);coat.rotation.x=.06;
+sphere(0,.82,0,.38,0xec8433,traveller,1.1,.85,.9);
+mesh(new T.CylinderGeometry(.47,.48,.09,12),0xdb4932,0,.78,0,traveller);
+sphere(0,1.06,.38,.045,0x263942,traveller);sphere(0,.88,.43,.045,0x263942,traveller);
+sphere(0,1.52,-.28,.28,0xe77e2b,traveller,1,.8,.8);
+sphere(0,1.68,0,.36,0xffddac,traveller,1,1.05,1);
+sphere(0,1.80,0,.37,0xdb4932,traveller,1,.65,1);
+mesh(new T.CylinderGeometry(.38,.39,.1,14),0xd94830,0,1.72,0,traveller);
+sphere(0,2.02,0,.1,0xf6fbff,traveller);
+for(const x of [-.13,.13])sphere(x,1.70,.34,.05,0x263942,traveller);
+for(const x of [-.22,.22])sphere(x,1.60,.28,.06,0xff9a8a,traveller,.9,.6,.4);
+sphere(0,1.64,.36,.04,0xf0b080,traveller);
+const smile=new T.Mesh(new T.TorusGeometry(.09,.018,8,14,Math.PI),materials.get(0x263942));smile.position.set(0,1.62,.34);smile.rotation.z=Math.PI;smile.castShadow=true;traveller.add(smile);
+const neckRing=new T.Mesh(new T.TorusGeometry(.30,.07,8,16),materials.get(0xd94830));neckRing.position.set(0,1.38,0);neckRing.rotation.x=Math.PI/2;neckRing.castShadow=true;traveller.add(neckRing);
+const scarf=box(-.18,1.12,.30,.16,.5,.06,0xd94830,traveller);scarf.rotation.z=.15;
+sphere(0,1.05,-.38,.32,blue,traveller,1,.9,.6);sphere(0,1.32,-.42,.12,0x1d425e,traveller);
 const legs=[],arms=[];for(const s of [-1,1]){
  const leg=new T.Group();traveller.add(leg);leg.position.set(s*.2,.68,0);
- box(0,-.23,0,.23,.46,.26,blue,leg);box(0,-.46,.06,.26,.17,.37,0x213e4c,leg);legs.push(leg);
- const arm=new T.Group();traveller.add(arm);arm.position.set(s*.44,1.26,0);box(0,-.23,0,.22,.48,.24,0xe77e2b,arm);arms.push(arm);
+ capsule(0,-.22,0,.12,.25,blue,leg);sphere(0,-.52,.08,.16,0x213e4c,leg,1,.7,1.4);legs.push(leg);
+ const arm=new T.Group();traveller.add(arm);arm.position.set(s*.44,1.26,0);capsule(0,-.23,0,.11,.3,0xe77e2b,arm);sphere(0,-.48,0,.13,0xd94830,arm);arms.push(arm);
 }
 const keys=new Set(),aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};let jump=false;
 function press(k){ensureAudio();if(k===' '&&!keys.has(k))jump=true;keys.add(k)}
